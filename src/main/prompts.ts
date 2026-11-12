@@ -184,7 +184,21 @@ export const FORMATO_MUDANCAS = objeto({
   }
 })
 
-export function pedidoReplanejar(situacao: string, montar: boolean): string {
+export type ContextoReplanejar = {
+  /** O que o aluno pediu, em ordem: o pedido e os ajustes. O último é o mais novo. */
+  pedidos: string[]
+  /** A proposta que está na tela, quando ele pede um ajuste nela. */
+  anterior: { resumo: string; mudancas: object[] } | null
+}
+
+export function pedidoReplanejar(situacao: string, montar: boolean, c: ContextoReplanejar = { pedidos: [], anterior: null }): string {
+  const comPedido = c.pedidos.length > 0
+  const entreAspas = (s: string) => `"""\n${s}\n"""`
+  const rotulo = (i: number) => {
+    if (c.pedidos.length === 1) return c.anterior ? 'O ajuste que ele pediu agora, sobre a proposta acima:' : 'O pedido:'
+    if (i === c.pedidos.length - 1) return c.anterior ? 'O ajuste que ele pediu agora, sobre a proposta acima:' : 'O pedido mais recente:'
+    return i === 0 ? 'O primeiro pedido (já levado em conta na proposta acima):' : 'Um ajuste anterior (já levado em conta na proposta acima):'
+  }
   return [
     montar
       ? 'Monte o plano de estudos diário de um aluno de graduação, dentro da semana padrão dele.'
@@ -193,14 +207,32 @@ export function pedidoReplanejar(situacao: string, montar: boolean): string {
     'A situação atual, em JSON:',
     situacao,
     '',
+    ...(c.anterior
+      ? [
+          'Você já tinha proposto estas mudanças, e o aluno ainda não aprovou. Elas NÃO estão no plano: a situação acima é a de antes delas.',
+          JSON.stringify(c.anterior, null, 1),
+          'Refaça a proposta com o ajuste dele. Devolva a proposta inteira (ela substitui a anterior), repetindo as mudanças anteriores que continuam valendo.',
+          ''
+        ]
+      : []),
+    ...(comPedido
+      ? [
+          'O ALUNO DISSE COMO QUER O PLANO. Isso vale mais que as regras padrão lá embaixo.',
+          ...c.pedidos.flatMap((p, i) => [rotulo(i), entreAspas(p)]),
+          ''
+        ]
+      : []),
     'Devolva uma lista de mudanças. Cada mudança tem "tipo":',
     '- "mover": muda a tarefa "tarefaId" para o dia "data".',
-    '- "ajustar": muda "minutos", "titulo" ou "detalhe" da tarefa "tarefaId" (os outros campos ficam null).',
+    '- "ajustar": muda "data", "minutos", "titulo" ou "detalhe" da tarefa "tarefaId" (o que não muda fica null). Serve para trocar o dia e o conteúdo de uma tarefa de uma vez.',
     '- "criar": tarefa nova no dia "data", da matéria "materiaId", com "titulo", "detalhe" e "minutos".',
     '- "remover": tira a tarefa "tarefaId" do plano.',
-    'Campos que não se aplicam ao tipo ficam null. Todo item tem "motivo": uma frase curta.',
+    'Campos que não se aplicam ao tipo ficam null. Cada tarefa entra em uma mudança só. Todo item tem "motivo": uma frase curta.',
     '',
     'Regras:',
+    comPedido
+      ? '- Primeiro o pedido do aluno: as regras abaixo só valem no que ele não disse. As de formato e de data valem sempre.'
+      : null,
     '- Só mexa em tarefas pendentes (atrasadas ou de hoje em diante). Datas sempre de hoje em diante, no formato AAAA-MM-DD.',
     '- Atrasadas: mova para um dia livre antes da próxima avaliação da matéria, ou remova se não fizer mais sentido.',
     '- Respeite a semana padrão: cada dia só recebe as matérias dela, com o total perto das horas previstas para o dia (pode passar até 1 hora em semana de prova). Dia que não está na semana padrão é folga. Se a semana padrão estiver vazia, use os dias e as horas que o aluno já costuma ter no plano.',
@@ -208,12 +240,22 @@ export function pedidoReplanejar(situacao: string, montar: boolean): string {
     '- Use os check-ins ("travou") e os pontos fracos dos simulados para criar tarefas de refazer.',
     '- Títulos curtos dizendo o que fazer, no estilo do plano atual (ex.: "4.7 otimização (1, 3, 5, 7)").',
     '- Não planeje além da última avaliação nem mais de 4 semanas à frente.',
-    montar
-      ? '- O plano está vazio ou quase: crie as tarefas das próximas semanas a partir das aulas e das avaliações.'
-      : '- Poucas mudanças boas valem mais que muitas. Se o plano já está bom, devolva poucas mudanças ou nenhuma.',
-    '- "resumo": duas ou três frases dizendo o que mudou e por quê.',
+    comPedido
+      ? '- Faça o que for preciso para atender o pedido: tire as tarefas que deixaram de servir, ajuste título, detalhe, tempo e dia das que ficam e crie as que faltam. Não se limite a criar tarefas novas.'
+      : montar
+        ? '- O plano está vazio ou quase: crie as tarefas das próximas semanas a partir das aulas e das avaliações.'
+        : '- Poucas mudanças boas valem mais que muitas. Se o plano já está bom, devolva poucas mudanças ou nenhuma.',
+    comPedido
+      ? '- Se ele contou como vai ser a prova (as questões, o formato, o que vale mais), monte as tarefas em cima disso: cada tarefa diz qual questão ou tipo de questão ela treina, o tempo vai para o que pesa mais, e o que não cai sai ou encolhe.'
+      : null,
+    comPedido ? '- Se o pedido fala de uma matéria só, não mexa nas tarefas das outras, a não ser que ele peça.' : null,
+    comPedido
+      ? '- "resumo": duas ou três frases dizendo o que mudou e como o pedido foi atendido. Se alguma parte não deu para fazer, diga qual e por quê.'
+      : '- "resumo": duas ou três frases dizendo o que mudou e por quê.',
     `- ${ESCRITA}`
-  ].join('\n')
+  ]
+    .filter((l) => l !== null)
+    .join('\n')
 }
 
 // ---------- Aula da sessão (a IA como professor) ----------

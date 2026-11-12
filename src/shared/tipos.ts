@@ -485,7 +485,15 @@ export type LeituraPlano = {
 
 export type Mudanca = { id: number; motivo: string } & (
   | { tipo: 'mover'; tarefaId: number; data: string }
-  | { tipo: 'ajustar'; tarefaId: number; minutos: number | null; titulo: string | null; detalhe: string | null }
+  | {
+      tipo: 'ajustar'
+      tarefaId: number
+      minutos: number | null
+      titulo: string | null
+      detalhe: string | null
+      /** Dia novo, quando a IA muda o dia junto com o resto. */
+      data?: string
+    }
   | { tipo: 'criar'; data: string; materiaId: number | null; titulo: string; detalhe: string; minutos: number }
   | { tipo: 'remover'; tarefaId: number }
 )
@@ -496,6 +504,16 @@ export type PropostaPlano = {
   mudancas: Mudanca[]
   /** Quantas mudanças da IA foram descartadas por não fazerem sentido (tarefa que não existe, data no passado). */
   descartadas: number
+  /** O que o Daniel pediu, em ordem: o pedido e cada ajuste na proposta. Vazio quando a IA decidiu sozinha. */
+  pedidos?: string[]
+}
+
+/** O que o Daniel diz à IA ao replanejar. */
+export type PedidoReplanejar = {
+  /** O que ele quer que mude (vazio: a IA ajusta o plano sozinha). */
+  texto: string
+  /** Refaz a proposta que está na tela com este ajuste, em vez de começar do zero. */
+  ajustar: boolean
 }
 
 export type ResultadoEncerrar = { ok: true } | { ok: false; motivo: 'frase' | 'sem-sessao' }

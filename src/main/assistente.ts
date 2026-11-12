@@ -3,7 +3,18 @@
 // Uma de cada vez. Cada uma roda numa pasta própria, que é a única que a IA consegue ler.
 import { copyFileSync, cpSync, existsSync, mkdirSync, renameSync, rmSync } from 'node:fs'
 import { basename, extname, join } from 'node:path'
-import type { Aula, EstadoIa, LeituraPlano, MensagemAula, PedidoAula, PedidoSimulado, PerguntaAula, TipoTrabalhoIa, TrabalhoIa } from '@shared/tipos'
+import type {
+  Aula,
+  EstadoIa,
+  LeituraPlano,
+  MensagemAula,
+  PedidoAula,
+  PedidoReplanejar,
+  PedidoSimulado,
+  PerguntaAula,
+  TipoTrabalhoIa,
+  TrabalhoIa
+} from '@shared/tipos'
 import { dataLocal, diasAte, formatarDuracao, metaDoDia, nomeDiaSemana, somarDias } from '@shared/regras'
 import { formatarNota, metaDe, metasAutomaticas, notasDaMateria, NOTA_MINIMA } from '@shared/notas'
 import {
@@ -572,14 +583,27 @@ export class Assistente {
 
   // ---------- Replanejar ----------
 
-  replanejar(): Promise<Resultado> {
+  /**
+   * Pede à IA uma proposta de mudanças no plano. Com texto, o pedido do Daniel vale mais que as regras padrão;
+   * com "ajustar", a IA refaz a proposta que está na tela levando o ajuste em conta (e os pedidos de antes).
+   */
+  replanejar(p: PedidoReplanejar = { texto: '', ajustar: false }): Promise<Resultado> {
     const hoje = dataLocal(this.o.agora())
     const pendentes = this.repo.tarefas().filter((t) => !t.feita)
     const montar = pendentes.filter((t) => t.data >= hoje).length < 3
-    return this.executar('replanejar', montar ? 'Montando o plano' : 'Replanejando', {}, async (chamar) => {
-      const dados = await chamar(this.pastaLimpa('replanejar'), pedidoReplanejar(JSON.stringify(this.situacaoPlano(hoje), null, 1), montar), FORMATO_MUDANCAS)
+    const texto = p.texto.trim().slice(0, 4000)
+    const atual = p.ajustar ? this.repo.propostaPlano() : null
+    if (p.ajustar && (!atual || !texto))
+      return Promise.resolve({ ok: false, mensagem: atual ? 'Escreva o que você quer mudar na proposta.' : 'Não há proposta para ajustar.' })
+    const pedidos = [...(atual?.pedidos ?? []), ...(texto ? [texto] : [])]
+    // A IA vê a proposta anterior sem os ids da tela (só servem para marcar as caixinhas).
+    const anterior = atual ? { resumo: atual.resumo, mudancas: atual.mudancas.map(({ id: _id, ...m }) => m) } : null
+    const descricao = atual ? 'Refazendo a proposta' : montar ? 'Montando o plano' : 'Replanejando'
+    return this.executar('replanejar', descricao, {}, async (chamar) => {
+      const situacao = JSON.stringify(this.situacaoPlano(hoje), null, 1)
+      const dados = await chamar(this.pastaLimpa('replanejar'), pedidoReplanejar(situacao, montar, { pedidos, anterior }), FORMATO_MUDANCAS)
       const v = validarMudancas(dados, { tarefas: this.repo.tarefas(), materias: this.repo.materias(), hoje })
-      this.repo.salvarPropostaPlano({ criadaEm: this.o.agora(), ...v })
+      this.repo.salvarPropostaPlano({ criadaEm: this.o.agora(), ...v, pedidos })
       if (v.mudancas.length === 0) return 'A IA achou o plano bom como está: nenhuma mudança.'
       return `A IA sugeriu ${v.mudancas.length} ${v.mudancas.length === 1 ? 'mudança' : 'mudanças'}. Revise na tela Plano antes de aplicar.`
     })

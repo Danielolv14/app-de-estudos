@@ -68,8 +68,9 @@ ela corrige questão por questão, dizendo o que acertei e onde errei. Os pontos
 
 ### Plano, calendário e Canvas da PUC
 
-- **Plano por dia**, com botão para passar tarefas atrasadas e **replanejamento pela IA**, que mostra o antes e
-  depois de cada mudança para eu marcar o que aplicar.
+- **Plano por dia**, com botão para passar tarefas atrasadas e **replanejamento pela IA**: eu digo como quero o plano
+  (o que sei da prova, o que tirar), ela mostra o antes e depois de cada mudança, eu peço ajustes e marco o que
+  aplicar.
 - **Calendário** com contagem regressiva das provas no topo de todas as telas.
 - **Canvas da PUC** (API REST, só leitura): matérias, atividades, provas, notas e PDFs. Novidade passa por uma
   revisão, com "Juntar com" para não duplicar. O que já foi entregue sai dos avisos.
@@ -291,6 +292,7 @@ Sai em `dist/App-de-Estudos-<versão>-instalador.exe`. Instalar por cima atualiz
 | 1.5.1 | 11/11/2026 | PC dormindo não conta, bloqueio que falha fechado, atividades entregues fora dos avisos |
 | 1.6 | 11/11/2026 | Bloqueio agendado (seg a sex, 13:50 às 18:00); na Aula, enunciado junto do campo, limpar conversa, câmera ao vivo e ditado |
 | 1.6.1 | 11/11/2026 | Aula: barra dos exercícios presa no topo do chat e "Voltar ao chat" depois de ver a questão |
+| 1.7 | 12/11/2026 | Replanejar com o meu pedido (o que sei da prova, o que tirar) e "Pedir ajuste" na proposta antes de aprovar |
 
 ## Limites conhecidos
 

@@ -8,6 +8,7 @@ import type {
   Materia,
   PedidoAula,
   PedidoEncerrar,
+  PedidoReplanejar,
   PedidoSimulado,
   PerguntaAula,
   ResultadoEncerrar,
@@ -77,7 +78,8 @@ export type Api = {
   lerPlano(arquivo: string, materiaId: number | null): Promise<Resultado>
   aplicarLeitura(l: LeituraPlano): Promise<{ materiaId: number; avaliacoes: number; aulas: number }>
   descartarLeitura(): Promise<void>
-  replanejar(): Promise<Resultado>
+  /** Sem texto, a IA ajusta o plano sozinha. Com "ajustar", refaz a proposta que está na tela. */
+  replanejar(p?: PedidoReplanejar): Promise<Resultado>
   aplicarProposta(ids: number[]): Promise<number>
   descartarProposta(): Promise<void>
 

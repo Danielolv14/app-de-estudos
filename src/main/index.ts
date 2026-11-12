@@ -24,6 +24,7 @@ import type {
   LeituraPlano,
   PedidoAula,
   PedidoEncerrar,
+  PedidoReplanejar,
   PedidoSimulado,
   PerguntaAula,
   RevisaoCanvas,
@@ -555,7 +556,7 @@ function registrarIpc(): void {
     return r
   })
   h('plano:descartarLeitura', () => repo.salvarLeituraPlano(null))
-  h('plano:replanejar', () => assistente.replanejar())
+  h('plano:replanejar', (p?: PedidoReplanejar) => assistente.replanejar(p))
   h('plano:aplicarProposta', (ids: number[]) => {
     const n = aplicarProposta(repo, ids)
     avisar(n === 0 ? 'Nenhuma mudança aplicada.' : `${n} ${n === 1 ? 'mudança aplicada' : 'mudanças aplicadas'} no plano.`)
@@ -859,6 +860,31 @@ async function capturar(pasta: string): Promise<void> {
       await js("document.querySelector('.titulo-tela .tecla--ambar')?.click()")
       await esperar(1200)
       writeFileSync(join(pasta, 'aula-nova.png'), await foto(w.webContents))
+    }
+    // A proposta com o pedido do Daniel e o campo de ajuste aberto; depois, sem proposta, o pedido antes de replanejar.
+    if (tela === 'plano' && tem('captura-ia')) {
+      const escrever = (seletor: string, texto: string) =>
+        js(
+          `(() => { const el = document.querySelector('${seletor}'); Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value').set.call(el, ${JSON.stringify(texto)}); el.dispatchEvent(new Event('input', { bubbles: true })) })()`
+        )
+      await js("[...document.querySelectorAll('.proposta .tecla')].find((b) => b.textContent === 'Pedir ajuste')?.click()")
+      await esperar(300)
+      await escrever('.proposta__ajuste textarea', 'Não tire a Lista 4, ela vale nota. E põe a questão 2 na quarta, que é o dia em que tenho mais tempo.')
+      await js("document.querySelector('.proposta__ajuste').scrollIntoView({ block: 'center' })")
+      await esperar(400)
+      writeFileSync(join(pasta, 'plano-ajuste.png'), await foto(w.webContents))
+      await js('window.api.descartarProposta()')
+      await esperar(600)
+      await js("[...document.querySelectorAll('.titulo-tela .tecla')].find((b) => b.textContent.includes('com a IA'))?.click()")
+      await esperar(400)
+      await escrever(
+        '.modal textarea',
+        'Já sei como vai ser a P3 de Cálculo: 3 questões, uma de derivação implícita, uma de taxas relacionadas (tipo a da escada) e uma de máximo e mínimo com concavidade.\n\nQuero treinar só isso até a prova, uma questão por dia, e tirar o resto de Cálculo.'
+      )
+      await esperar(400)
+      writeFileSync(join(pasta, 'plano-pedido.png'), await foto(w.webContents))
+      await js("document.querySelector('.modal .tecla')?.click()")
+      await esperar(300)
     }
     if (tela === 'plano' || tela === 'calendario') {
       await js("document.querySelector('.conteudo').scrollTop = 0")

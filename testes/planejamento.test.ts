@@ -44,6 +44,20 @@ describe('planejamento aprovado', () => {
     expect(aplicarProposta(repo, [1])).toBe(0)
   })
 
+  it('"ajustar" com dia novo muda o dia e o conteúdo da tarefa de uma vez', async () => {
+    const repo = await repoNovo()
+    const [a] = repo.tarefas().filter((t) => !t.feita && t.data >= '2026-11-10')
+    repo.salvarPropostaPlano({
+      criadaEm: 1,
+      resumo: '',
+      descartadas: 0,
+      pedidos: ['Só as 3 questões da P3'],
+      mudancas: [{ id: 1, motivo: '', tipo: 'ajustar', tarefaId: a.id, minutos: 90, titulo: 'Questão 2: taxas relacionadas', detalhe: null, data: '2026-11-25' }]
+    })
+    expect(aplicarProposta(repo, [1])).toBe(1)
+    expect(repo.tarefa(a.id)).toMatchObject({ data: '2026-11-25', minutos: 90, titulo: 'Questão 2: taxas relacionadas', detalhe: a.detalhe, materiaId: a.materiaId })
+  })
+
   const leitura = (o: Partial<LeituraPlano>): LeituraPlano => ({
     arquivo: 'plano.pdf',
     materiaId: null,

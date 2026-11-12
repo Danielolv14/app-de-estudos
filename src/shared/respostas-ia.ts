@@ -157,7 +157,7 @@ export function validarLeitura(dados: unknown): LeituraValidada {
 // ---------- Replanejamento ----------
 
 /**
- * Transforma a lista de mudanças da IA em mudanças que dá para aplicar. Fica de fora (e conta como descartada):
+ * Transforma a lista de mudanças da IA em mudanças que dá para aplicar ("ajustar" pode trocar o dia junto). Fica de fora (e conta como descartada):
  * tarefa que não existe ou já foi feita, data inválida ou no passado, matéria arquivada ou que não existe,
  * tempo fora de 10 min a 10 h, e mais de uma mudança na mesma tarefa.
  */
@@ -201,10 +201,17 @@ export function validarMudancas(
       const minutos = minutosOk(m.minutos)
       const titulo = texto(m.titulo, 160) || null
       const detalhe = texto(m.detalhe, 600) || null
-      const muda = (minutos !== null && minutos !== t.minutos) || (titulo !== null && titulo !== t.titulo) || (detalhe !== null && detalhe !== t.detalhe)
+      // Dia novo junto com o resto (dia inválido ou no passado só é ignorado).
+      const data = dataFutura(m.data)
+      const novoDia = data !== null && data !== t.data ? data : null
+      const muda =
+        novoDia !== null ||
+        (minutos !== null && minutos !== t.minutos) ||
+        (titulo !== null && titulo !== t.titulo) ||
+        (detalhe !== null && detalhe !== t.detalhe)
       if (!muda) continue
       usadas.add(tarefaId)
-      mudancas.push({ id, motivo, tipo: 'ajustar', tarefaId, minutos, titulo, detalhe })
+      mudancas.push({ id, motivo, tipo: 'ajustar', tarefaId, minutos, titulo, detalhe, ...(novoDia ? { data: novoDia } : {}) })
     } else if (m.tipo === 'criar') {
       const data = dataFutura(m.data)
       const titulo = texto(m.titulo, 160)

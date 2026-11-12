@@ -125,7 +125,11 @@ export function dadosFalsosDeIa(repo: Repositorio, agora: number): void {
     criadaEm: agora - 60_000,
     resumo: 'A semana estava pesada na sexta e leve na quarta. Movi uma tarefa e pus a revisão do ponto fraco antes da P3.',
     mudancas,
-    descartadas: 1
+    descartadas: 1,
+    pedidos: [
+      'Já sei como vai ser a P3 de Cálculo, são 3 questões:\n1) derivação implícita, achar a reta tangente num ponto;\n2) taxas relacionadas, tipo a da escada;\n3) máximo e mínimo com concavidade, de um polinômio de grau 3.\n\nQuero treinar só isso até a prova e tirar o resto de Cálculo.',
+      'Põe mais tempo na questão 3, que é a que eu mais erro.'
+    ]
   })
 
   repo.salvarLeituraPlano({

@@ -220,7 +220,73 @@ describe('assistente de IA', () => {
     expect(ia.estado().ultimo).toMatchObject({ tipo: 'replanejar', ok: true })
     expect(chamadas[0].pedido).toContain('"semanaPadrao"')
     expect(chamadas[0].pedido).toContain('Prova 3 de Cálculo')
-    expect(repo.propostaPlano()).toMatchObject({ criadaEm: AGORA, resumo: 'Movi uma.', descartadas: 1, mudancas: [{ id: 1, tipo: 'mover', data: '2026-11-20' }] })
+    expect(chamadas[0].pedido).not.toContain('O ALUNO DISSE')
+    expect(chamadas[0].pedido).toContain('Poucas mudanças boas')
+    expect(repo.propostaPlano()).toMatchObject({
+      criadaEm: AGORA,
+      resumo: 'Movi uma.',
+      descartadas: 1,
+      pedidos: [],
+      mudancas: [{ id: 1, tipo: 'mover', data: '2026-11-20' }]
+    })
+  })
+
+  it('replaneja com o pedido do Daniel e refaz a proposta com um ajuste, sem esquecer o pedido', async () => {
+    let tarefaId = 0
+    const { repo, ia, chamadas } = await montar([
+      (c) => {
+        const json = c.pedido.split('A situação atual, em JSON:' + NL)[1].split(NL + NL)[0]
+        tarefaId = (JSON.parse(json) as { tarefasPendentes: { id: number; data: string }[] }).tarefasPendentes.find((t) => t.data >= '2026-11-10')!.id
+        return ok({
+          resumo: 'Foquei nas 3 questões.',
+          mudancas: [
+            { tipo: 'ajustar', tarefaId, data: '2026-11-18', titulo: 'Questão 1: derivação implícita', minutos: null, detalhe: null, motivo: 'cai na prova' },
+            { tipo: 'criar', data: '2026-11-19', materiaId: repo.materias()[0].id, titulo: 'Questão 2: taxas relacionadas', detalhe: '', minutos: 60, motivo: 'cai' }
+          ]
+        })
+      },
+      () => ok({ resumo: 'Só a questão 1.', mudancas: [{ tipo: 'ajustar', tarefaId, titulo: 'Questão 1 de novo', motivo: 'pedido' }] })
+    ])
+
+    // Ajuste sem proposta na tela: nem chama a IA.
+    expect(await ia.replanejar({ texto: 'mais tempo', ajustar: true })).toMatchObject({ ok: false, mensagem: 'Não há proposta para ajustar.' })
+    expect(chamadas).toHaveLength(0)
+
+    const pedido = 'Na P3 caem 3 questões: derivação implícita, taxas relacionadas e máximo e mínimo.'
+    expect(await ia.replanejar({ texto: `  ${pedido}  `, ajustar: false })).toMatchObject({ ok: true })
+    const primeiro = chamadas[0].pedido
+    expect(primeiro).toContain('O ALUNO DISSE COMO QUER O PLANO')
+    expect(primeiro).toContain(`O pedido:${NL}"""${NL}${pedido}${NL}"""`)
+    expect(primeiro).toContain('Não se limite a criar tarefas novas')
+    expect(primeiro).not.toContain('Poucas mudanças boas')
+    expect(primeiro).not.toContain('Você já tinha proposto')
+    expect(repo.propostaPlano()).toMatchObject({
+      pedidos: [pedido],
+      mudancas: [
+        { id: 1, tipo: 'ajustar', tarefaId, data: '2026-11-18', titulo: 'Questão 1: derivação implícita' },
+        { id: 2, tipo: 'criar', titulo: 'Questão 2: taxas relacionadas' }
+      ]
+    })
+
+    // Ajuste vazio é recusado; com texto, a IA vê a proposta anterior (sem os ids da tela) e os dois pedidos.
+    expect(await ia.replanejar({ texto: '   ', ajustar: true })).toMatchObject({ ok: false, mensagem: 'Escreva o que você quer mudar na proposta.' })
+    expect(chamadas).toHaveLength(1)
+    expect(await ia.replanejar({ texto: 'Tira a questão 2.', ajustar: true })).toMatchObject({ ok: true })
+    const segundo = chamadas[1].pedido
+    const anterior = JSON.parse(segundo.split('a situação acima é a de antes delas.' + NL)[1].split(NL + 'Refaça')[0]) as {
+      resumo: string
+      mudancas: Record<string, unknown>[]
+    }
+    expect(anterior.resumo).toBe('Foquei nas 3 questões.')
+    expect(anterior.mudancas.map((m) => m.titulo)).toEqual(['Questão 1: derivação implícita', 'Questão 2: taxas relacionadas'])
+    expect(anterior.mudancas.some((m) => 'id' in m)).toBe(false)
+    expect(segundo).toContain(`O primeiro pedido (já levado em conta na proposta acima):${NL}"""${NL}${pedido}`)
+    expect(segundo).toContain(`O ajuste que ele pediu agora, sobre a proposta acima:${NL}"""${NL}Tira a questão 2.`)
+    expect(repo.propostaPlano()).toMatchObject({
+      resumo: 'Só a questão 1.',
+      pedidos: [pedido, 'Tira a questão 2.'],
+      mudancas: [{ id: 1, tipo: 'ajustar', titulo: 'Questão 1 de novo' }]
+    })
   })
 
   it('a situação do plano tem a semana padrão em ordem, as avaliações futuras e as pendentes', async () => {

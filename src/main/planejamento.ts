@@ -27,13 +27,17 @@ function aplicarMudanca(repo: Repositorio, m: Mudanca): boolean {
   if (!t || t.feita) return false
   if (m.tipo === 'mover') repo.moverTarefa(t.id, m.data)
   else if (m.tipo === 'remover') repo.removerTarefa(t.id)
-  else
+  else {
+    // Dia novo vai para o fim da lista daquele dia, como no "mover".
+    if (m.data && m.data !== t.data) repo.moverTarefa(t.id, m.data)
     repo.salvarTarefa({
       ...t,
+      data: m.data ?? t.data,
       minutos: m.minutos ?? t.minutos,
       titulo: m.titulo ?? t.titulo,
       detalhe: m.detalhe ?? t.detalhe
     })
+  }
   return true
 }
 

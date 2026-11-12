@@ -1,5 +1,5 @@
 // Replanejamento e plano de ensino: a IA sugere, e nada muda no app sem o Daniel aprovar aqui.
-import { useState, type CSSProperties } from 'react'
+import { useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from 'react'
 import type { AulaLida, AvaliacaoLida, Estado, LeituraPlano, Mudanca, Tarefa } from '@shared/tipos'
 import { diaMes, formatarDuracao, nomeDiaSemana } from '@shared/regras'
 import { estiloMateria, Led, Modal, nomeDe } from './Basicos'
@@ -8,21 +8,110 @@ import { PdfsDoCanvas } from './Canvas'
 const dia = (data: string) => `${nomeDiaSemana(data, true)} ${diaMes(data)}`
 const tempo = (min: number) => formatarDuracao(min * 60_000)
 
-// ---------- Botão de replanejar ----------
+// ---------- Botão de replanejar e o pedido do Daniel ----------
 
-export function BotaoReplanejar({ estado, pequeno = false }: { estado: Estado; pequeno?: boolean }) {
+const EXEMPLO_PEDIDO =
+  'Ex.: Já sei como vai ser a P3 de Cálculo: 3 questões, uma de derivação implícita, uma de taxas relacionadas (tipo a da escada) e uma de máximo e mínimo. Quero treinar só isso até a prova, uma questão por dia, e tirar o resto de Cálculo.'
+
+/** Ctrl+Enter manda o texto (Enter sozinho quebra a linha). */
+const ctrlEnter = (fn: () => void) => (e: KeyboardEvent<HTMLTextAreaElement>) => {
+  if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+    e.preventDefault()
+    fn()
+  }
+}
+
+export function BotaoReplanejar({ estado }: { estado: Estado }) {
+  const [aberto, setAberto] = useState(false)
   const pendentes = estado.tarefas.filter((t) => !t.feita && t.data >= estado.hoje).length
-  const rotulo = pendentes < 3 ? 'Montar o plano com a IA' : 'Replanejar com a IA'
+  const montar = pendentes < 3
   const ocupado = !!estado.ia.trabalho
   return (
-    <button
-      className={`tecla ${pequeno ? 'tecla--pequena' : ''}`}
-      disabled={ocupado || !estado.ia.claude || !!estado.propostaPlano}
-      title={!estado.ia.claude ? 'Precisa do Claude Code (veja em Ajustes)' : undefined}
-      onClick={() => void window.api.replanejar()}
-    >
-      {estado.ia.trabalho?.tipo === 'replanejar' ? 'Replanejando...' : rotulo}
-    </button>
+    <>
+      <button
+        className="tecla"
+        disabled={ocupado || !estado.ia.claude || !!estado.propostaPlano}
+        title={!estado.ia.claude ? 'Precisa do Claude Code (veja em Ajustes)' : estado.propostaPlano ? 'Aplique ou descarte a proposta que está na tela, ou peça um ajuste nela' : undefined}
+        onClick={() => setAberto(true)}
+      >
+        {estado.ia.trabalho?.tipo === 'replanejar' ? 'Replanejando...' : montar ? 'Montar o plano com a IA' : 'Replanejar com a IA'}
+      </button>
+      {aberto && <PedidoReplanejamento estado={estado} montar={montar} aoFechar={() => setAberto(false)} />}
+    </>
+  )
+}
+
+/** Antes de chamar a IA, o Daniel diz (se quiser) como quer o plano. A IA leva minutos: a janela fecha e a proposta aparece no Plano. */
+function PedidoReplanejamento({ estado, montar, aoFechar }: { estado: Estado; montar: boolean; aoFechar: () => void }) {
+  const [texto, setTexto] = useState('')
+  const pode = !estado.ia.trabalho && !!estado.ia.claude
+  function enviar() {
+    if (!pode) return
+    void window.api.replanejar({ texto, ajustar: false })
+    aoFechar()
+  }
+  return (
+    <Modal titulo={montar ? 'Montar o plano com a IA' : 'Replanejar com a IA'} aoFechar={aoFechar}>
+      <form
+        className="form"
+        onSubmit={(e) => {
+          e.preventDefault()
+          enviar()
+        }}
+      >
+        <p className="modal__texto">
+          Diga como você quer o plano e a IA monta as mudanças em cima disso: pode tirar, trocar e criar tarefas. Nada muda sem você aprovar.
+        </p>
+        <label>
+          O que você quer mudar (opcional)
+          <textarea
+            className="campo-area"
+            rows={6}
+            autoFocus
+            value={texto}
+            onChange={(e) => setTexto(e.target.value)}
+            onKeyDown={ctrlEnter(enviar)}
+            placeholder={EXEMPLO_PEDIDO}
+          />
+        </label>
+        <p className="form__dica">
+          Em branco, a IA ajusta sozinha (atrasadas, provas perto e pontos fracos dos simulados). Ctrl+Enter também manda.
+        </p>
+        <div className="form__botoes">
+          <button type="button" className="tecla tecla--pequena" onClick={aoFechar}>
+            Cancelar
+          </button>
+          <button type="submit" className="tecla tecla--pequena tecla--ambar" disabled={!pode}>
+            {montar ? 'Montar o plano' : 'Replanejar'}
+          </button>
+        </div>
+      </form>
+    </Modal>
+  )
+}
+
+/** Um pedido do Daniel na proposta: recolhido em 3 linhas, abre com um clique. */
+function PedidoFeito({ rotulo, texto }: { rotulo: string; texto: string }) {
+  const [aberto, setAberto] = useState(false)
+  // Só oferece "Mostrar tudo" quando o texto passou mesmo das 3 linhas.
+  const [cortado, setCortado] = useState(false)
+  const ref = useRef<HTMLParagraphElement>(null)
+  useLayoutEffect(() => {
+    const el = ref.current
+    if (el && !aberto) setCortado(el.scrollHeight > el.clientHeight + 1)
+  }, [texto, aberto])
+  return (
+    <div className="proposta__pedido">
+      <span className="proposta__pedido-rotulo">{rotulo}</span>
+      <p ref={ref} className={aberto ? undefined : 'proposta__pedido-texto--recolhido'}>
+        {texto}
+      </p>
+      {(cortado || aberto) && (
+        <button className="botao-texto" onClick={() => setAberto(!aberto)}>
+          {aberto ? 'Mostrar menos' : 'Mostrar tudo'}
+        </button>
+      )}
+    </div>
   )
 }
 
@@ -37,6 +126,10 @@ function descrever(m: Mudanca, tarefas: Tarefa[], estado: Estado): { titulo: str
   if (m.tipo === 'remover') return { titulo: `Tirar: ${t.titulo}`, antes: `${dia(t.data)}, ${tempo(t.minutos)}` }
   const partes: string[] = []
   const antes: string[] = []
+  if (m.data && m.data !== t.data) {
+    antes.push(dia(t.data))
+    partes.push(dia(m.data))
+  }
   if (m.minutos !== null && m.minutos !== t.minutos) {
     antes.push(tempo(t.minutos))
     partes.push(tempo(m.minutos))
@@ -53,15 +146,25 @@ const NOME_TIPO: Record<Mudanca['tipo'], string> = { mover: 'Mover', ajustar: 'A
 
 export function PropostaPlano({ estado }: { estado: Estado }) {
   const p = estado.propostaPlano!
+  const pedidos = p.pedidos ?? []
   const [marcadas, setMarcadas] = useState<Set<number>>(() => new Set(p.mudancas.map((m) => m.id)))
+  // Texto do ajuste pedido na proposta (nulo: campo fechado). A proposta nova chega com outra chave e o painel recomeça.
+  const [ajuste, setAjuste] = useState<string | null>(null)
+  const refazendo = estado.ia.trabalho?.tipo === 'replanejar'
+  const podeIa = !estado.ia.trabalho && !!estado.ia.claude
   const alternar = (id: number) => {
     const n = new Set(marcadas)
     if (n.has(id)) n.delete(id)
     else n.add(id)
     setMarcadas(n)
   }
+  const refazer = () => {
+    if (!ajuste?.trim() || !podeIa) return
+    void window.api.replanejar({ texto: ajuste, ajustar: true })
+  }
   // Ordena por dia, para ler como um plano.
-  const dataDe = (m: Mudanca) => (m.tipo === 'criar' || m.tipo === 'mover' ? m.data : (estado.tarefas.find((t) => t.id === m.tarefaId)?.data ?? ''))
+  const dataDe = (m: Mudanca) =>
+    m.tipo === 'criar' || m.tipo === 'mover' || (m.tipo === 'ajustar' && m.data) ? m.data! : (estado.tarefas.find((t) => t.id === m.tarefaId)?.data ?? '')
   const ordem = [...p.mudancas].sort((a, b) => dataDe(a).localeCompare(dataDe(b)) || a.id - b.id)
 
   return (
@@ -69,6 +172,13 @@ export function PropostaPlano({ estado }: { estado: Estado }) {
       <h2>
         Proposta da IA <span className="titulo-apagado">esperando a sua aprovação</span>
       </h2>
+      {pedidos.length > 0 && (
+        <div className="proposta__pedidos">
+          {pedidos.map((x, i) => (
+            <PedidoFeito key={i} rotulo={i === 0 ? 'Você pediu' : 'Ajuste'} texto={x} />
+          ))}
+        </div>
+      )}
       {p.resumo && <p className="modal__texto">{p.resumo}</p>}
       {p.mudancas.length === 0 ? (
         <p className="mudo">Nenhuma mudança: a IA achou o plano bom como está.</p>
@@ -103,14 +213,50 @@ export function PropostaPlano({ estado }: { estado: Estado }) {
           passou).
         </p>
       )}
+      {ajuste !== null && (
+        <label className="proposta__ajuste">
+          O que mudar nesta proposta
+          <textarea
+            className="campo-area"
+            rows={3}
+            autoFocus
+            value={ajuste}
+            disabled={refazendo}
+            onChange={(e) => setAjuste(e.target.value)}
+            onKeyDown={ctrlEnter(refazer)}
+            placeholder="Ex.: Não tire a Lista 4, ela vale nota. E põe a questão 2 na quarta, que é o dia em que tenho mais tempo."
+          />
+          <span className="form__dica">A IA refaz a proposta inteira com o seu ajuste, sem esquecer o que você pediu antes.</span>
+        </label>
+      )}
       <div className="form__botoes">
-        <button className="tecla tecla--pequena" onClick={() => void window.api.descartarProposta()}>
+        <button className="tecla tecla--pequena esquerda" disabled={refazendo} onClick={() => void window.api.descartarProposta()}>
           Descartar
         </button>
-        {p.mudancas.length > 0 && (
-          <button className="tecla tecla--pequena tecla--ambar" disabled={marcadas.size === 0} onClick={() => void window.api.aplicarProposta([...marcadas])}>
-            Aplicar {marcadas.size === p.mudancas.length ? 'tudo' : `as ${marcadas.size} marcadas`}
-          </button>
+        {ajuste === null ? (
+          <>
+            <button className="tecla tecla--pequena" disabled={!podeIa} onClick={() => setAjuste('')}>
+              Pedir ajuste
+            </button>
+            {p.mudancas.length > 0 && (
+              <button
+                className="tecla tecla--pequena tecla--ambar"
+                disabled={marcadas.size === 0 || refazendo}
+                onClick={() => void window.api.aplicarProposta([...marcadas])}
+              >
+                Aplicar {marcadas.size === p.mudancas.length ? 'tudo' : `as ${marcadas.size} marcadas`}
+              </button>
+            )}
+          </>
+        ) : (
+          <>
+            <button className="tecla tecla--pequena" disabled={refazendo} onClick={() => setAjuste(null)}>
+              Cancelar
+            </button>
+            <button className="tecla tecla--pequena tecla--ambar" disabled={!ajuste.trim() || !podeIa} onClick={refazer}>
+              {refazendo ? 'Refazendo a proposta...' : 'Refazer a proposta'}
+            </button>
+          </>
         )}
       </div>
     </div>

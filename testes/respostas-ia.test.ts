@@ -147,4 +147,26 @@ describe('respostas da IA', () => {
     ])
     expect(v.descartadas).toBe(9)
   })
+
+  it('replanejamento: "ajustar" pode trocar o dia junto, e dia ruim só é ignorado', () => {
+    const t = (id: number, data: string): Tarefa => ({ id, materiaId: 1, data, titulo: `T${id}`, detalhe: '', minutos: 60, feita: false, ordem: id })
+    const materias: Materia[] = [{ id: 1, nome: 'Cálculo', cor: '#fff', arquivada: false, semestre: '2026/2', bibliografia: '', sigla: '' }]
+    const v = validarMudancas(
+      {
+        mudancas: [
+          { tipo: 'ajustar', tarefaId: 1, data: '2026-11-20', titulo: 'Questão 1', minutos: null, detalhe: null },
+          { tipo: 'ajustar', tarefaId: 2, data: '2026-11-20', titulo: null, minutos: null, detalhe: null }, // só o dia
+          { tipo: 'ajustar', tarefaId: 3, data: '2026-11-01', titulo: 'Questão 3' }, // dia no passado: fica só o título
+          { tipo: 'ajustar', tarefaId: 4, data: '2026-11-04', titulo: null } // mesmo dia e nada mais: descartada
+        ]
+      },
+      { tarefas: [t(1, '2026-11-12'), t(2, '2026-11-13'), t(3, '2026-11-14'), t(4, '2026-11-04')], materias, hoje: '2026-11-04' }
+    )
+    expect(v.mudancas).toEqual([
+      { id: 1, motivo: '', tipo: 'ajustar', tarefaId: 1, minutos: null, titulo: 'Questão 1', detalhe: null, data: '2026-11-20' },
+      { id: 2, motivo: '', tipo: 'ajustar', tarefaId: 2, minutos: null, titulo: null, detalhe: null, data: '2026-11-20' },
+      { id: 3, motivo: '', tipo: 'ajustar', tarefaId: 3, minutos: null, titulo: 'Questão 3', detalhe: null }
+    ])
+    expect(v.descartadas).toBe(1)
+  })
 })
