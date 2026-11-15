@@ -12,7 +12,7 @@ e uma IA que dá aula, monta simulado e corrige a resolução pela foto da folha
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-sql.js-003B57?logo=sqlite&logoColor=white)
-![Vitest](https://img.shields.io/badge/testes-111%20passando-6E9F18?logo=vitest&logoColor=white)
+![Vitest](https://img.shields.io/badge/testes-160%20passando-6E9F18?logo=vitest&logoColor=white)
 ![Windows](https://img.shields.io/badge/Windows-desktop-0078D4?logo=windows&logoColor=white)
 
 </div>
@@ -270,6 +270,27 @@ npm run instalador
 
 Sai em `dist/App-de-Estudos-<versão>-instalador.exe`. Instalar por cima atualiza e mantém os dados.
 
+Para mandar a outra pessoa testar: quem instala do zero começa com o app vazio e uma configuração guiada. As
+boas-vindas explicam o app, e um cartão no canto leva a cada tela, faz piscar onde clicar e libera o "Próximo" quando
+o passo foi feito (conectar o Canvas, que traz as matérias e as provas, montar o plano, conferir tudo, bloqueio,
+lembrete e como funciona a sessão). Ninguém cadastra matéria à mão. No fim, uma tela diz para
+que serve cada aba. Dá para refazer em Ajustes. Nada liga sozinho: sem bloqueio agendado, sem lembrete e sem resumo
+no Obsidian, até a pessoa escolher. Quem já usa continua com os dados e os horários de sempre. Desinstalar tira
+junto o bloqueio de sites (pede administrador) e o "abrir com o Windows"; a atualização por cima não mexe nisso.
+Para ver o que a pessoa vê na primeira vez: `--primeiro-uso` junto com `--captura` e `--dados` numa pasta vazia.
+
+### Atualização automática e relato de problemas
+
+O app instalado procura versão nova nas [releases do GitHub](https://github.com/Danielolv14/app-de-estudos/releases)
+um minuto depois de abrir e a cada 6 horas, baixa sozinho e avisa. A versão nova entra em **Ajustes > Geral >
+Reiniciar e atualizar** (bloqueado durante a sessão e o bloqueio agendado) ou quando o app fecha de verdade. Para
+publicar uma versão: suba a `version` no `package.json` e rode `npm run publicar` (usa o login do `gh`; o token não
+fica gravado). A release sai com a tag `v<versão>` e o instalador, o `latest.yml` e o `.blockmap`.
+
+Os erros do app (processo principal, tela e canais) vão para o `erros.log`, na pasta de dados, sem token. Em
+**Ajustes > Geral > Relatar um problema**, a pessoa escreve o que aconteceu e copia (ou salva) um relatório com a
+versão, o Windows, a situação de cada parte em números e os últimos erros e avisos.
+
 ## Estrutura
 
 | Pasta | O quê |
@@ -293,6 +314,7 @@ Sai em `dist/App-de-Estudos-<versão>-instalador.exe`. Instalar por cima atualiz
 | 1.6 | 11/11/2026 | Bloqueio agendado (seg a sex, 13:50 às 18:00); na Aula, enunciado junto do campo, limpar conversa, câmera ao vivo e ditado |
 | 1.6.1 | 11/11/2026 | Aula: barra dos exercícios presa no topo do chat e "Voltar ao chat" depois de ver a questão |
 | 1.7 | 12/11/2026 | Replanejar com o meu pedido (o que sei da prova, o que tirar) e "Pedir ajuste" na proposta antes de aprovar |
+| 1.8 | 15/11/2026 | Pronto para outras pessoas testarem: começa vazio com uma configuração guiada, nada ligado sozinho, Edge e Chrome no bloqueio e o desinstalador tira o bloqueio |
 
 ## Limites conhecidos
 

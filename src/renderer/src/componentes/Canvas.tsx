@@ -95,7 +95,18 @@ export function SecaoCanvas({ estado }: { estado: Estado }) {
         >
           <ol className="canvas-passos">
             <li>
-              No Canvas, abra <strong>Conta &gt; Configurações</strong> e, em Integrações aprovadas, clique em <strong>+ Novo token de acesso</strong>.
+              No Canvas, abra <strong>Conta &gt; Configurações</strong> e, em Integrações aprovadas, clique em <strong>+ Novo token de acesso</strong>.{' '}
+              <button
+                type="button"
+                className="tecla tecla--pequena"
+                data-tutorial="canvas"
+                onClick={async () => {
+                  const r = await window.api.abrirTokenCanvas(url)
+                  if (!r.ok) setMensagem(r.mensagem)
+                }}
+              >
+                Abrir o Canvas
+              </button>
             </li>
             <li>Em Finalidade, escreva "App de Estudos". A validade pode ficar em branco ou no fim do semestre.</li>
             <li>Clique em Gerar token, copie o token inteiro e cole aqui. Ele só aparece uma vez no Canvas.</li>
@@ -105,7 +116,7 @@ export function SecaoCanvas({ estado }: { estado: Estado }) {
               Endereço do Canvas
               <input className="campo" value={url} onChange={(e) => setUrl(e.target.value)} spellCheck={false} />
             </label>
-            <label>
+            <label data-tutorial="canvas">
               Token de acesso
               <input
                 className="campo"
@@ -124,7 +135,12 @@ export function SecaoCanvas({ estado }: { estado: Estado }) {
           </p>
           {mensagem && <p className="erro-ia">{mensagem}</p>}
           <div className="form__botoes">
-            <button type="submit" className="tecla tecla--pequena tecla--ambar" disabled={conectando || token.trim().length === 0}>
+            <button
+              type="submit"
+              className="tecla tecla--pequena tecla--ambar"
+              data-tutorial-ver="canvas"
+              disabled={conectando || token.trim().length === 0}
+            >
               {conectando ? 'Conectando...' : 'Conectar'}
             </button>
           </div>
@@ -321,7 +337,7 @@ export function RevisaoDoCanvas({ estado }: { estado: Estado }) {
         <button className="tecla tecla--pequena" onClick={() => void window.api.ignorarRevisaoCanvas()} title="Os cursos novos ficam ignorados e estas atividades não voltam">
           Ignorar estas novidades
         </button>
-        <button className="tecla tecla--pequena tecla--ambar" onClick={() => void window.api.aplicarRevisaoCanvas(r)}>
+        <button className="tecla tecla--pequena tecla--ambar" data-tutorial="aplicar-canvas" onClick={() => void window.api.aplicarRevisaoCanvas(r)}>
           Aplicar
           {entram > 0 ? ` (${entram} no calendário${novasMaterias > 0 ? `, ${novasMaterias} ${novasMaterias === 1 ? 'matéria nova' : 'matérias novas'}` : ''})` : ''}
         </button>

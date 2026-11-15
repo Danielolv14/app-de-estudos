@@ -137,7 +137,7 @@ export function Foco({ estado, abrirTrava, abrirAula }: { estado: Estado; abrirT
 
           <div className="aparelho__teclas">
             {!ativa && (
-              <button className="tecla tecla--grande tecla--ambar" onClick={() => void window.api.iniciar(idAtual)}>
+              <button className="tecla tecla--grande tecla--ambar" data-tutorial="comecar" onClick={() => void window.api.iniciar(idAtual)}>
                 <IconeTocar />
                 {tarefa ? 'Começar a estudar' : 'Começar estudo livre'}
               </button>
@@ -179,7 +179,7 @@ export function Foco({ estado, abrirTrava, abrirAula }: { estado: Estado; abrirT
                 ? `Bloqueio agendado até as ${estado.agendado.fim}. Ele só acaba antes se você bater a meta de hoje.`
                 : estado.bloqueio.vivo
                 ? estado.config.reiniciarNavegador
-                  ? 'Ao começar, o Instagram e o WhatsApp Web são bloqueados e o Brave é reiniciado.'
+                  ? 'Ao começar, o Instagram e o WhatsApp Web são bloqueados e o navegador aberto é reiniciado.'
                   : 'Ao começar, o Instagram e o WhatsApp Web são bloqueados.'
                 : 'O bloqueio de sites ainda não está instalado. Instale em Ajustes; o timer funciona sem ele.'}
           </p>

@@ -48,6 +48,15 @@ export type Api = {
   dispensarLembrete(): Promise<void>
   fecharLembrete(): Promise<void>
   removerAviso(id: number): Promise<void>
+  /** Vai para um passo da configuração guiada (0 = boas-vindas); nulo fecha. */
+  irTutorial(passo: number | null): Promise<void>
+  /** Texto do "Relatar um problema" (versão, Windows, situação do app e últimos erros, sem token). */
+  montarRelatorio(texto: string): Promise<string>
+  copiarRelatorio(texto: string): Promise<void>
+  salvarRelatorio(texto: string): Promise<Resultado>
+  procurarAtualizacao(): Promise<Resultado>
+  /** Fecha, instala a versão baixada e abre o app de novo. */
+  instalarAtualizacao(): Promise<Resultado>
   instalarBloqueio(): Promise<Resultado>
   desinstalarBloqueio(): Promise<Resultado>
   escolherVault(): Promise<string | null>
@@ -87,6 +96,8 @@ export type Api = {
   /** Testa o token na conta e só guarda (criptografado) se der certo. */
   conectarCanvas(url: string, token: string): Promise<Resultado>
   desconectarCanvas(): Promise<void>
+  /** Abre no navegador a página do Canvas onde se gera o token. */
+  abrirTokenCanvas(url: string): Promise<Resultado>
   sincronizarCanvas(): Promise<Resultado>
   /** Matéria do curso (id), ignorar (0) ou esquecer a escolha (nulo). */
   ligarCursoCanvas(cursoId: number, destino: number | null): Promise<void>

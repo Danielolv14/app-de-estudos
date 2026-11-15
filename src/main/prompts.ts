@@ -51,7 +51,7 @@ export type DadosGerar = {
 
 export function pedidoGerar(d: DadosGerar): string {
   const linhas = [
-    'Monte um simulado de prova para um aluno de graduação (PUC Minas) treinar sozinho, resolvendo no papel.',
+    'Monte um simulado de prova para um aluno de graduação treinar sozinho, resolvendo no papel.',
     '',
     `Matéria: ${d.materia}`,
     d.avaliacao ? `Avaliação que o simulado imita: ${d.avaliacao}` : 'Avaliação que o simulado imita: uma prova comum da matéria',
@@ -306,7 +306,7 @@ export type DadosAula = {
 
 export function pedidoAula(d: DadosAula): string {
   const linhas = [
-    'Você é o professor particular de um aluno de graduação (PUC Minas). Prepare o material da sessão de estudo de hoje: ele vai estudar sozinho com este material, na ordem, e resolver os exercícios no papel. Depois ele vai te mandar as respostas e as dúvidas.',
+    'Você é o professor particular de um aluno de graduação. Prepare o material da sessão de estudo de hoje: ele vai estudar sozinho com este material, na ordem, e resolver os exercícios no papel. Depois ele vai te mandar as respostas e as dúvidas.',
     '',
     `Matéria: ${d.materia}`,
     `Tema da sessão: ${d.tema}`
@@ -367,7 +367,7 @@ export type DadosProfessor = {
 
 export function pedidoProfessor(d: DadosProfessor): string {
   const linhas = [
-    `Você é o professor particular de um aluno de graduação (PUC Minas), no meio de uma sessão de estudo de ${d.materia} sobre "${d.tema}".`,
+    `Você é o professor particular de um aluno de graduação, no meio de uma sessão de estudo de ${d.materia} sobre "${d.tema}".`,
     'A aula que você preparou para ele, em JSON. Os exercícios vão sem a resolução: ele resolve no papel, e a resolução só aparece para ele depois que ele tenta.',
     d.aula
   ]
@@ -403,7 +403,7 @@ export type DadosMaisExercicios = { materia: string; tema: string; aula: string;
 
 export function pedidoMaisExercicios(d: DadosMaisExercicios): string {
   const linhas = [
-    `Você é o professor particular de um aluno de graduação (PUC Minas), numa sessão de estudo de ${d.materia} sobre "${d.tema}". A aula que você preparou, em JSON:`,
+    `Você é o professor particular de um aluno de graduação, numa sessão de estudo de ${d.materia} sobre "${d.tema}". A aula que você preparou, em JSON:`,
     d.aula
   ]
   if (d.materiais.length > 0) linhas.push('', 'Material do professor da disciplina (leia com a ferramenta Read se precisar):', ...d.materiais.map((m) => `- "${m}"`))

@@ -178,7 +178,7 @@ const ok = (dados: unknown): RespostaClaude => ({ ok: true, dados, segundos: 3, 
 
 async function montar(respostas: Fila[] = []) {
   const repo = new Repositorio(await Banco.abrir(null, wasm))
-  prepararDados(repo)
+  prepararDados(repo, true)
   const pastaDados = mkdtempSync(join(tmpdir(), 'aula-'))
   const chamadas: ChamadaClaude[] = []
   let relogio = AGORA

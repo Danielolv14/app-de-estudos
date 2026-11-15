@@ -19,7 +19,7 @@ const ok = (dados: unknown): RespostaClaude => ({ ok: true, dados, segundos: 3, 
 
 async function montar(respostas: Fila[] = [], exe: string | null = 'claude.exe') {
   const repo = new Repositorio(await Banco.abrir(null, wasm))
-  prepararDados(repo)
+  prepararDados(repo, true)
   const pastaDados = mkdtempSync(join(tmpdir(), 'assistente-'))
   const chamadas: ChamadaClaude[] = []
   let mudancas = 0

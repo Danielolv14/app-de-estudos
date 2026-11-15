@@ -2,7 +2,9 @@
 # Precisa rodar como administrador. So ASCII de proposito.
 
 $ErrorActionPreference = 'Stop'
-$Destino = Join-Path $env:ProgramFiles 'App de Estudos - Bloqueio'
+# O desinstalador do app (32 bits) pode abrir o PowerShell de 32 bits, em que ProgramFiles aponta para o (x86).
+$ProgramFiles = if ($env:ProgramW6432) { $env:ProgramW6432 } else { $env:ProgramFiles }
+$Destino = Join-Path $ProgramFiles 'App de Estudos - Bloqueio'
 $Dados = Join-Path $env:ProgramData 'AppDeEstudos'
 $NomeTarefa = 'Bloqueio'
 $PastaTarefa = '\App de Estudos\'

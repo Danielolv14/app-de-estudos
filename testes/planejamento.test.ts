@@ -12,7 +12,7 @@ const wasm = createRequire(import.meta.url).resolve('sql.js/dist/sql-wasm.wasm')
 
 async function repoNovo() {
   const repo = new Repositorio(await Banco.abrir(null, wasm))
-  prepararDados(repo)
+  prepararDados(repo, true)
   return repo
 }
 
@@ -135,7 +135,7 @@ describe('semestre e dados da v1.3', () => {
     ])
     // Rodar de novo não mexe no que o Daniel mudou.
     repo.salvarConfig({ ...repo.config(), semanaPadrao: [] })
-    prepararDados(repo)
+    prepararDados(repo, true)
     expect(repo.config().semanaPadrao).toEqual([])
   })
 

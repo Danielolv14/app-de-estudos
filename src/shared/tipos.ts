@@ -193,6 +193,26 @@ export type Estado = {
   revisaoCanvas: RevisaoCanvas | null
   /** Aulas montadas pela IA, só o resumo (a aula inteira vem por `window.api.aula(id)`). */
   aulas: ResumoAula[]
+  /** Configuração guiada: 0 = boas-vindas, 1 a 6 = passos, 7 = fim, nulo = fechada. Abre sozinha só para quem instalou do zero. */
+  tutorial: number | null
+  /** Versão do app (aparece em Ajustes, para quem testa dizer qual está usando). */
+  versao: string
+  atualizacao: EstadoAtualizacao
+}
+
+/**
+ * Atualização automática pelas releases do GitHub (só no app instalado). Baixa sozinha e entra quando a pessoa
+ * reinicia o app (ou quando ele fecha de verdade).
+ */
+export type EstadoAtualizacao = {
+  situacao: 'desligada' | 'em-dia' | 'procurando' | 'baixando' | 'pronta' | 'erro'
+  /** Versão nova encontrada (baixando ou pronta). */
+  versao: string | null
+  /** De 0 a 100, enquanto baixa. */
+  progresso: number | null
+  /** Quando procurou pela última vez. */
+  ultimaBusca: number | null
+  erro: string | null
 }
 
 // ---------- Aula da IA (o professor da sessão) ----------

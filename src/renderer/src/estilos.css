@@ -4353,3 +4353,348 @@ sub {
     grid-template-columns: minmax(0, 1fr) 200px minmax(0, 170px);
   }
 }
+
+/* ---------- Configuração guiada (quem instala do zero; de novo em Ajustes) ---------- */
+
+/* Espaço embaixo para o conteúdo rolar acima do cartão. */
+.app--tutorial .conteudo {
+  padding-bottom: 360px;
+}
+
+/* O cartão foi para a esquerda porque, à direita, cobria o que pisca. */
+.tutorial--esquerda {
+  right: auto;
+  left: calc(212px + 22px); /* a lateral (grid do .app) e a margem */
+}
+
+/* Durante a configuração guiada, os avisos sobem para o alto: embaixo, à direita, fica o cartão. */
+.app--tutorial .avisos {
+  top: 56px;
+  bottom: auto;
+}
+
+/* Rolar até a parte do passo deixa um respiro em cima. */
+.app--tutorial .secao,
+.app--tutorial .painel,
+.app--tutorial [data-tutorial] {
+  scroll-margin-top: 20px;
+}
+
+.tutorial {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  /* Abaixo das janelas (20): o formulário que a pessoa abre no passo fica por cima. */
+  z-index: 15;
+  width: 380px;
+  max-height: calc(100vh - 80px);
+  overflow-y: auto;
+  padding: 14px 18px 14px;
+  border: 1px solid var(--destaque-borda);
+  border-radius: var(--raio-g);
+  background: var(--superficie-2);
+  box-shadow: var(--sombra-flutuante);
+  animation: abrir var(--medio) var(--curva);
+}
+
+.tutorial__topo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 8px;
+}
+
+.tutorial__conta,
+.tutorial__olho {
+  font-family: var(--fonte-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--destaque);
+}
+
+.tutorial__olho {
+  margin: 0 0 6px;
+}
+
+.tutorial__trilha {
+  display: flex;
+  gap: 4px;
+  margin-right: auto;
+}
+
+.tutorial__trilha i {
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--borda-forte);
+}
+
+.tutorial__trilha i.feito {
+  background: rgba(var(--destaque-rgb), 0.45);
+}
+
+.tutorial__trilha i.atual {
+  background: var(--destaque);
+}
+
+.tutorial__minimizar {
+  width: 26px;
+  font-size: 16px;
+  line-height: 1;
+}
+
+.tutorial h2 {
+  margin: 0 0 10px;
+  font-size: 17px;
+  font-weight: 500;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.tutorial__opcional {
+  margin-left: 8px;
+  font-family: var(--fonte-mono);
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--texto-3);
+}
+
+.tutorial__passos {
+  display: grid;
+  gap: 6px;
+  margin: 0 0 10px;
+  padding-left: 20px;
+  font-size: 13.5px;
+  font-weight: 400;
+  line-height: 1.45;
+}
+
+.tutorial__passos li::marker {
+  font-family: var(--fonte-mono);
+  font-size: 12px;
+  color: var(--texto-3);
+}
+
+.tutorial__nota {
+  margin: 0 0 12px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--texto-2);
+}
+
+.tutorial__status {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  border-radius: var(--raio-m);
+  background: var(--superficie-3);
+  font-size: 13px;
+  color: var(--texto-2);
+}
+
+.tutorial__status--feito {
+  background: rgba(var(--sucesso-rgb), 0.08);
+  color: var(--sucesso);
+}
+
+.tutorial__espera {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--destaque);
+  animation: tutorial-espera 1.4s ease-in-out infinite;
+}
+
+@keyframes tutorial-espera {
+  50% {
+    opacity: 0.25;
+  }
+}
+
+.tutorial__botoes {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.tutorial__espaco {
+  flex: 1;
+}
+
+.tutorial-mini {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 36px;
+  padding: 0 16px;
+  border: 1px solid var(--destaque-borda);
+  border-radius: 999px;
+  background: var(--superficie-2);
+  box-shadow: var(--sombra-flutuante);
+  color: var(--texto);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.tutorial-mini svg {
+  color: var(--sucesso);
+}
+
+/* O que fazer no passo pisca na tela: o App põe o alvo em data-alvo e o elemento tem o mesmo data-tutorial. */
+.app[data-alvo='canvas'] [data-tutorial='canvas'],
+.app[data-alvo='aplicar-canvas'] [data-tutorial='aplicar-canvas'],
+.app[data-alvo='planejar'] [data-tutorial='planejar'],
+.app[data-alvo='instalar-bloqueio'] [data-tutorial='instalar-bloqueio'],
+.app[data-alvo='lembretes'] [data-tutorial='lembretes'],
+.app[data-alvo='comecar'] [data-tutorial='comecar'] {
+  outline: 2px solid var(--destaque);
+  outline-offset: 5px;
+  animation: tutorial-alvo 1.6s ease-in-out infinite;
+}
+
+@keyframes tutorial-alvo {
+  50% {
+    outline-color: rgba(var(--destaque-rgb), 0.18);
+  }
+}
+
+/* Boas-vindas e fim. */
+.tutorial-entrada {
+  width: min(640px, calc(100vw - 48px));
+  padding: 28px 32px 22px;
+}
+
+.tutorial-entrada h2 {
+  margin: 0 0 10px;
+  font-size: 26px;
+  font-weight: 400;
+  letter-spacing: -0.03em;
+}
+
+.tutorial-entrada__lede {
+  max-width: 56ch;
+  margin: 0 0 20px;
+  line-height: 1.5;
+  color: var(--texto-2);
+}
+
+.tutorial-entrada__lede--pequena {
+  font-size: 13px;
+}
+
+.tutorial-itens {
+  display: grid;
+  gap: 14px;
+  margin: 0 0 22px;
+  padding: 0;
+  list-style: none;
+}
+
+.tutorial-itens li {
+  display: grid;
+  grid-template-columns: 34px 1fr;
+  gap: 12px;
+  align-items: start;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--texto-2);
+}
+
+.tutorial-itens strong {
+  font-weight: 500;
+  color: var(--texto);
+}
+
+.tutorial-itens__icone {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border: 1px solid var(--borda-forte);
+  border-radius: var(--raio-m);
+  background: var(--superficie-2);
+  color: var(--texto-2);
+}
+
+.tutorial-itens--telas {
+  grid-template-columns: 1fr 1fr;
+  gap: 14px 22px;
+}
+
+.tutorial-itens--telas li {
+  font-size: 13px;
+}
+
+.tutorial-itens kbd {
+  margin-left: 4px;
+  font-family: var(--fonte-mono);
+  font-size: 10.5px;
+  color: var(--texto-3);
+}
+
+.tutorial-entrada__fim {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-top: 18px;
+  border-top: 1px solid var(--borda);
+}
+
+.tutorial-entrada__fim .mudo {
+  margin-right: auto;
+  font-size: 12.5px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tutorial,
+  .tutorial__espera,
+  .app[data-alvo] [data-tutorial] {
+    animation: none;
+  }
+}
+
+/* ---------- Relatar um problema e atualização (Ajustes > Geral) ---------- */
+
+.relatorio__ver {
+  align-self: flex-start;
+  justify-self: start;
+  width: fit-content;
+  padding-left: 0;
+}
+
+.relatorio__previa {
+  max-height: 240px;
+  margin: 0;
+  padding: 10px 12px;
+  overflow: auto;
+  border: 1px solid var(--borda);
+  border-radius: var(--raio-m);
+  background: var(--superficie-1);
+  color: var(--texto-2);
+  font-family: var(--fonte-mono);
+  font-size: 11.5px;
+  line-height: 1.55;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.relatorio__ok {
+  margin: 0;
+  color: var(--sucesso);
+  font-size: 13px;
+}
+
+.atualizacao {
+  flex-wrap: wrap;
+}

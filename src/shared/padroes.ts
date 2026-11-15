@@ -57,5 +57,19 @@ export const CONFIG_PADRAO: Config = {
   canvasUrl: CANVAS_PADRAO
 }
 
+/**
+ * Quem instala do zero (os amigos que testam o app) começa sem nada ligado sozinho: sem bloqueio agendado e sem
+ * lembrete, até escolher o horário em Ajustes. Quem já usa continua com o CONFIG_PADRAO de sempre (a config salva
+ * pode não ter as chaves novas, e o padrão preenche).
+ */
+export function configPrimeiroUso(c: Config): Config {
+  return {
+    ...c,
+    bloqueioAgendado: c.bloqueioAgendado.map((h) => ({ ...h, ativo: false, inicio: '14:00', fim: '18:00' })),
+    lembretes: c.lembretes.map((l) => ({ ...l, ativo: false })),
+    caminhoResumoVault: ''
+  }
+}
+
 /** Semestre usado quando o banco ainda não tem um (o plano inicial é de 2026/2). */
 export const SEMESTRE_PADRAO = '2026/2'

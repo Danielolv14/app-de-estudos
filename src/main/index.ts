@@ -2,6 +2,7 @@
 import {
   app,
   BrowserWindow,
+  clipboard,
   dialog,
   ipcMain,
   Menu,
@@ -16,7 +17,7 @@ import {
   Tray
 } from 'electron'
 import { copyFileSync, existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs'
-import { homedir } from 'node:os'
+import { arch, homedir, release } from 'node:os'
 import { basename, dirname, extname, join } from 'node:path'
 import type {
   Config,
@@ -31,7 +32,9 @@ import type {
   SituacaoExercicio,
   StatusBloqueio
 } from '@shared/tipos'
-import { configDuranteBloqueio, dataLocal, estudoMs, formatarDuracao } from '@shared/regras'
+import { configDuranteBloqueio, dataLocal, estudoMs, formatarDuracao, somarDias } from '@shared/regras'
+import { configPrimeiroUso } from '@shared/padroes'
+import { TUTORIAL_FIM } from '@shared/tutorial'
 import { gerarResumo } from '@shared/resumo'
 import { aulaEmMarkdown, nomeArquivoAula } from '@shared/aula'
 import { siglaDe } from '@shared/sigla'
@@ -40,8 +43,9 @@ import { Repositorio, type NovaMateria, type NovaTarefa, type NovoEvento } from 
 import { Assistente, FOTOS_ACEITAS, MAX_MATERIAIS_AULA, MODELOS_ACEITOS } from './assistente'
 import { aplicarLeitura, aplicarProposta } from './planejamento'
 import { prepararDados } from './seed'
-import { ARQUIVOS_FALSOS_CANVAS, dadosFalsosDeAula, dadosFalsosDeCanvas, dadosFalsosDeIa } from './captura'
+import { ARQUIVOS_FALSOS_CANVAS, canvasDoPrimeiroUso, dadosFalsosDeAula, dadosFalsosDeCanvas, dadosFalsosDeIa } from './captura'
 import { revisaoCanvas, SincroniaCanvas } from './sincronia-canvas'
+import { origemCanvas } from './canvas'
 import { GerenciadorSessao } from './sessao'
 import { AgendaBloqueio } from './agenda'
 import { ControleBloqueio, desinstalarServico, instalarServico, nomeAmigavel, statusBloqueio } from './bloqueio'
@@ -51,6 +55,10 @@ import { gravarDemo } from './video'
 import { ARQUIVOS_FICTICIOS_CANVAS, extrasFicticios, semearFicticio } from './demo-ficticia'
 import { salvarFotoDaCamera } from './camera'
 import { Ditado } from './ditado'
+import { RegistroErros } from './erros'
+import { montarRelatorio } from './relatorio'
+import { Atualizacao } from './atualizacao'
+import { autoUpdater } from 'electron-updater'
 
 // ---------- Opções de linha de comando (para testes) ----------
 const arg = (nome: string): string | undefined =>
@@ -74,6 +82,32 @@ app.commandLine.appendSwitch('lang', 'pt-BR')
 app.setAppUserModelId('com.danielolv.appdeestudos')
 if (!app.requestSingleInstanceLock()) app.quit()
 
+// ---------- Erros (para o "Relatar um problema") ----------
+// Com estes ganchos, um erro do processo principal vai para o erros.log em vez da janela de erro do Electron.
+const erros = new RegistroErros(join(app.getPath('userData'), 'erros.log'))
+process.on('uncaughtException', (e) => {
+  console.error(e)
+  erros.registrar('processo principal', e)
+})
+process.on('unhandledRejection', (e) => {
+  console.error(e)
+  erros.registrar('processo principal', e)
+})
+app.on('render-process-gone', (_e, _wc, d) => erros.registrar('tela', `A tela fechou sozinha: ${d.reason} (código ${d.exitCode})`))
+app.on('child-process-gone', (_e, d) => {
+  if (d.reason !== 'clean-exit' && d.reason !== 'killed') erros.registrar('processo', `${d.type} fechou: ${d.reason} (código ${d.exitCode})`)
+})
+// Erro na tela (React, promessa sem catch) chega como mensagem de erro no console da janela.
+app.on('web-contents-created', (_e, wc) => {
+  wc.on('console-message', (ev) => {
+    const d = ev as unknown as { level?: unknown; message?: unknown; sourceId?: unknown; lineNumber?: unknown }
+    if (d.level !== 'error') return
+    const texto = typeof d.message === 'string' ? d.message : ''
+    const onde = typeof d.sourceId === 'string' && d.sourceId ? ` (${d.sourceId.split('/').pop()}:${String(d.lineNumber ?? '')})` : ''
+    erros.registrar('tela', `${texto}${onde}`)
+  })
+})
+
 const recurso = (...p: string[]) =>
   app.isPackaged ? join(process.resourcesPath, ...p) : join(app.getAppPath(), 'resources', ...p)
 const pastaScripts = () => (app.isPackaged ? join(process.resourcesPath, 'servico') : join(app.getAppPath(), 'servico'))
@@ -91,6 +125,9 @@ let mini: BrowserWindow | null = null
 let bandeja: Tray | null = null
 let saindo = false
 let avisos: { id: number; texto: string }[] = []
+/** Os avisos que já passaram pela tela desde que o app abriu (vão no relatório). */
+let historicoAvisos: { quando: number; texto: string }[] = []
+let atualizacao: Atualizacao
 let proximoAviso = 1
 let metaAvisada: string | null = null
 let ultimoStatus = ''
@@ -127,7 +164,10 @@ function estado(): Estado {
     propostaPlano: repo.propostaPlano(),
     canvas: canvas.estado(),
     revisaoCanvas: revisaoCanvas(repo),
-    aulas: repo.aulas()
+    aulas: repo.aulas(),
+    tutorial: repo.lerKv<number>('tutorial'),
+    versao: app.getVersion(),
+    atualizacao: atualizacao.estado()
   }
 }
 
@@ -161,6 +201,7 @@ function ajustarSono(): void {
 /** `fixo`: fica até o Daniel fechar (ou o app tirar), em vez de sumir sozinho. Devolve o id do aviso. */
 function avisar(texto: string, notificar = false, fixo = false): number {
   const id = proximoAviso++
+  historicoAvisos = [...historicoAvisos.slice(-19), { quando: Date.now(), texto }]
   avisos = [...avisos.slice(-3), { id, texto }]
   if (!fixo)
     setTimeout(() => {
@@ -408,23 +449,31 @@ function salvarConfig(c: Config): void {
   mudou()
 }
 
-/** Primeira vez: aponta o resumo para o vault do Obsidian, se ele existir neste PC. */
+/**
+ * Quem instala do zero começa com o app vazio, sem nada ligado sozinho (bloqueio agendado, lembrete, resumo no
+ * Obsidian) e com a configuração guiada aberta (as boas-vindas). Nos prints e no vídeo continua como antes (o plano de exemplo e
+ * os horários de sempre), a não ser com `--primeiro-uso`, que mostra o que um amigo vê ao abrir pela primeira vez.
+ */
+const novoUsuario = !modoTeste || tem('primeiro-uso')
+
 function configurarPrimeiraVez(): void {
   if (repo.lerKv('config') !== null) return
-  const pasta = join(homedir(), 'Documents', 'Obsidian Vault', '02-Areas')
-  repo.salvarConfig({
-    ...repo.config(),
-    caminhoResumoVault: existsSync(pasta) && !modoTeste ? join(pasta, 'Painel de estudos (app).md') : ''
-  })
+  repo.salvarConfig(novoUsuario ? configPrimeiroUso(repo.config()) : { ...repo.config(), caminhoResumoVault: '' })
+  if (novoUsuario) repo.gravarKv('tutorial', 0)
 }
 
 // ---------- IPC (pedidos das telas) ----------
 function registrarIpc(): void {
   const h = (canal: string, fn: (...a: never[]) => unknown) =>
     ipcMain.handle(canal, async (_e, ...a) => {
-      const r = await (fn as (...x: unknown[]) => unknown)(...a)
-      mudou()
-      return r
+      try {
+        const r = await (fn as (...x: unknown[]) => unknown)(...a)
+        mudou()
+        return r
+      } catch (e) {
+        erros.registrar(`canal ${canal}`, e)
+        throw e
+      }
     })
 
   ipcMain.handle('estado', () => estado())
@@ -454,6 +503,9 @@ function registrarIpc(): void {
   h('lembrete:adiar', (min: number) => lembretes.adiar(min, agora()))
   h('lembrete:dispensar', () => lembretes.dispensarHoje(agora()))
   h('lembrete:fechar', () => lembretes.fechar())
+  h('tutorial:ir', (passo: number | null) =>
+    repo.gravarKv('tutorial', typeof passo === 'number' && Number.isInteger(passo) && passo >= 0 && passo <= TUTORIAL_FIM ? passo : null)
+  )
   h('aviso:remover', (id: number) => {
     avisos = avisos.filter((a) => a.id !== id)
     if (id === liberacaoPendente) liberacaoPendente = null
@@ -567,6 +619,48 @@ function registrarIpc(): void {
   // ---------- Canvas ----------
   h('canvas:conectar', (url: string, token: string) => canvas.conectar(url, token))
   h('canvas:desconectar', () => canvas.desconectar())
+
+  // ---------- Relatar um problema ----------
+  ipcMain.handle('relatorio:montar', (_e, texto: unknown) =>
+    montarRelatorio({
+      texto: typeof texto === 'string' ? texto.slice(0, 5000) : '',
+      agora: Date.now(),
+      instalado: app.isPackaged,
+      sistema: { windows: release(), arquitetura: arch(), electron: process.versions.electron },
+      estado: estado(),
+      avisos: historicoAvisos,
+      erros: erros.ultimos(15)
+    })
+  )
+  ipcMain.handle('relatorio:copiar', (_e, texto: unknown) => {
+    clipboard.writeText(typeof texto === 'string' ? texto : '')
+  })
+  ipcMain.handle('relatorio:salvar', async (_e, texto: unknown) => {
+    const w = BrowserWindow.getFocusedWindow() ?? principal
+    const opcoes = {
+      title: 'Salvar o relatório',
+      defaultPath: join(app.getPath('desktop'), `relatorio-app-de-estudos-${dataLocal(Date.now())}.txt`),
+      filters: [{ name: 'Texto', extensions: ['txt'] }]
+    }
+    const r = w ? await dialog.showSaveDialog(w, opcoes) : await dialog.showSaveDialog(opcoes)
+    if (r.canceled || !r.filePath) return { ok: false, mensagem: '' }
+    writeFileSync(r.filePath, typeof texto === 'string' ? texto : '', 'utf8')
+    shell.showItemInFolder(r.filePath)
+    return { ok: true, mensagem: `Relatório salvo em ${r.filePath}` }
+  })
+
+  // ---------- Atualização ----------
+  h('atualizacao:procurar', () => atualizacao.procurar())
+  h('atualizacao:instalar', () => atualizacao.instalar())
+  // Abre no navegador a página do Canvas onde se gera o token (Conta > Configurações). Só https, só a origem do Canvas.
+  ipcMain.handle('canvas:abrirToken', async (_e, url: string) => {
+    try {
+      await shell.openExternal(`${origemCanvas(typeof url === 'string' && url.trim() ? url : repo.config().canvasUrl)}/profile/settings`)
+      return { ok: true, mensagem: '' }
+    } catch (e) {
+      return { ok: false, mensagem: e instanceof Error ? e.message : 'Não consegui abrir o Canvas.' }
+    }
+  })
   h('canvas:sincronizar', () => canvas.sincronizar(true))
   h('canvas:ligarCurso', (cursoId: number, destino: number | null) => canvas.ligarCurso(cursoId, destino))
   h('canvas:aplicarRevisao', (r: RevisaoCanvas) => canvas.aplicarRevisao(r))
@@ -746,6 +840,63 @@ async function prepararDemonstracao(comSessao: boolean, comIa: boolean): Promise
   }
 }
 
+/**
+ * Primeiro uso (`--primeiro-uso`): o que um amigo vê ao abrir o app instalado do zero. Tira um print das boas-vindas,
+ * de cada passo da configuração guiada (o Canvas conectado com dados de mentira, a revisão aplicada, o plano feito) e do fim.
+ */
+async function capturarTutorial(pasta: string, js: (codigo: string) => Promise<unknown>, print: (nome: string) => Promise<void>): Promise<void> {
+  mkdirSync(pasta, { recursive: true })
+  const esperar = (ms: number) => new Promise((r) => setTimeout(r, ms))
+  const clicar = (seletor: string) => js(`document.querySelector(${JSON.stringify(seletor)})?.click()`)
+  await print('tutorial-0-boas-vindas.png')
+  await clicar('[data-acao="comecar-tutorial"]')
+  for (let i = 1; i < TUTORIAL_FIM; i++) {
+    await esperar(1000)
+    await print(`tutorial-${i}.png`)
+    if (i === 1) {
+      // Colou o token: o Canvas de mentira entra conectado, o cartão leva ao Calendário e o Aplicar da revisão pisca.
+      canvasDoPrimeiroUso(repo, agora())
+      mudou()
+      await esperar(1300)
+      await print('tutorial-1-revisao.png')
+      await clicar('[data-tutorial="aplicar-canvas"]')
+      await esperar(1000)
+      await print('tutorial-1-feito.png')
+    }
+    if (i === 2) {
+      // Como se a IA tivesse montado o plano: três tarefas nos próximos dias, nas matérias que vieram do Canvas.
+      const [a, b, c] = repo.materiasAtivas()
+      const hoje = dataLocal(agora())
+      for (const [n, m, titulo, min] of [
+        [0, a, 'Lista 4 - Integrais duplas, exercícios 1 a 8', 90],
+        [1, b, 'Relatório do laboratório 3', 60],
+        [2, c ?? a, 'Trabalho prático 2: inserir e remover na lista', 120]
+      ] as const)
+        repo.salvarTarefa({ materiaId: m?.id ?? null, data: somarDias(hoje, n), titulo, detalhe: '', minutos: min })
+      mudou()
+      await esperar(800)
+      await print('tutorial-2-feito.png')
+    }
+    if (i === 3) {
+      // Minimizado: vira uma pílula no canto.
+      await clicar('.tutorial__minimizar')
+      await esperar(400)
+      await print('tutorial-3-minimizado.png')
+      await clicar('.tutorial-mini')
+      await esperar(300)
+    }
+    await js(`(document.querySelector('[data-acao="proximo"]:not(:disabled)') ?? document.querySelector('[data-acao="pular"]'))?.click()`)
+  }
+  await esperar(900)
+  await print('tutorial-7-pronto.png')
+  await clicar('[data-acao="terminar-tutorial"]')
+  await esperar(700)
+  await print('tutorial-depois.png')
+  saindo = true
+  repo.banco.fechar()
+  app.exit(0)
+}
+
 async function videoDemo(arquivo: string): Promise<void> {
   const w = principal!
   w.webContents.setBackgroundThrottling(false)
@@ -776,10 +927,24 @@ async function capturar(pasta: string): Promise<void> {
   await esperar(tem('captura-lembrete') ? 6500 : 1500)
   await prepararDemonstracao(tem('captura-sessao'), tem('captura-ia'))
   const js = (codigo: string) => w.webContents.executeJavaScript(codigo)
+  if (tem('primeiro-uso')) return capturarTutorial(pasta, js, async (nome) => writeFileSync(join(pasta, nome), await foto(w.webContents)))
   for (const tela of ['foco', 'aula', 'plano', 'calendario', 'notas', 'simulado', 'constancia', 'ajustes']) {
     w.webContents.send('navegar', tela)
     await esperar(900)
     writeFileSync(join(pasta, `${tela}.png`), await foto(w.webContents))
+    // Ajustes > Geral (a versão e a atualização) e a janela do "Relatar um problema" com a prévia aberta.
+    if (tela === 'ajustes') {
+      await js("(() => { const c = document.querySelector('.conteudo'); c.scrollTop = c.scrollHeight })()")
+      await esperar(400)
+      writeFileSync(join(pasta, 'ajustes-geral.png'), await foto(w.webContents))
+      await js(`document.querySelector('[data-acao="relatar"]')?.click()`)
+      await esperar(300)
+      await js("document.querySelector('.relatorio__ver')?.click()")
+      await esperar(700)
+      writeFileSync(join(pasta, 'relatar.png'), await foto(w.webContents))
+      await js("document.querySelector('.modal .esquerda')?.click()")
+      await esperar(200)
+    }
     // O simulado corrigido, aberto, de cima a baixo.
     if (tela === 'simulado' && tem('captura-ia')) {
       await js("[...document.querySelectorAll('.lista-simulados button')].pop()?.click()")
@@ -929,12 +1094,40 @@ app.on('before-quit', () => {
 })
 
 app.whenReady().then(async () => {
+  // Só no app instalado: rodando pelo código, nos prints e no vídeo não procura atualização.
+  const atualizar = app.isPackaged && !modoTeste
+  atualizacao = new Atualizacao(atualizar ? autoUpdater : null, {
+    ativo: atualizar,
+    agora: Date.now,
+    mudou: () => {
+      if (repo) mudou()
+    },
+    avisar: (texto, notificar) => {
+      if (repo) avisar(texto, notificar)
+    },
+    registrarErro: (origem, e) => erros.registrar(origem, e),
+    impedimento: () =>
+      repo.sessaoAtiva()
+        ? 'Encerre a sessão de estudo antes de atualizar.'
+        : agenda.ligado
+          ? `O bloqueio agendado vai até as ${agenda.situacao().fim}. Dá para atualizar depois disso.`
+          : null,
+    antesDeInstalar: () => {
+      saindo = true
+      repo.banco.salvarAgora()
+    }
+  })
+  if (atualizar) {
+    autoUpdater.logger = null
+    setTimeout(() => void atualizacao.procurar(), 60_000)
+    setInterval(() => void atualizacao.procurar(), 6 * 60 * 60_000)
+  }
   const banco = await Banco.abrir(join(app.getPath('userData'), 'estudos.sqlite'), require.resolve('sql.js/dist/sql-wasm.wasm'))
   repo = new Repositorio(banco)
   // Antes dos dados: a atualização de dados também grava a configuração, e aí a primeira vez não seria mais detectada.
   configurarPrimeiraVez()
   if (ficticio) semearFicticio(repo, agora())
-  prepararDados(repo)
+  prepararDados(repo, !novoUsuario)
 
   // Steam e outros abrem vários processos de uma vez: avisa uma vez por app a cada minuto.
   const ultimosFechados = new Map<string, number>()

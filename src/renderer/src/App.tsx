@@ -24,6 +24,8 @@ import { Ajustes } from './telas/Ajustes'
 import { Simulado } from './telas/Simulado'
 import { Constancia } from './telas/Constancia'
 import { Aula, type AlvoAula } from './telas/Aula'
+import { Tutorial } from './componentes/Tutorial'
+import { passoAtual } from '@shared/tutorial'
 
 type Tela = 'foco' | 'aula' | 'plano' | 'calendario' | 'notas' | 'simulado' | 'constancia' | 'ajustes'
 
@@ -63,13 +65,17 @@ export function App() {
 
   if (!estado) return null
 
+  // Na configuração guiada, o que fazer no passo pisca na tela (o CSS liga o `data-alvo` ao `data-tutorial`).
+  const passo = passoAtual(estado)
+  const alvo = passo && (!passo.feito || passo.soExplica) ? passo.alvo : undefined
+
   const abrirAula = (tarefaId: number | null) => {
     setAlvoAula({ tarefaId, vez: Date.now() })
     setTela('aula')
   }
 
   return (
-    <div className="app">
+    <div className={`app ${estado.tutorial !== null ? 'app--tutorial' : ''}`} data-alvo={alvo}>
       <BarraTitulo estado={estado} irParaCalendario={() => setTela('calendario')} />
 
       <nav className="lateral" aria-label="Telas">
@@ -104,6 +110,8 @@ export function App() {
       </main>
 
       {estado.ia.trabalho && <TrabalhoIa estado={estado} />}
+
+      {estado.tutorial !== null && <Tutorial estado={estado} tela={tela} irPara={(t) => setTela(t)} />}
 
       <div className="avisos" aria-live="polite">
         {estado.avisos.map((a) => (

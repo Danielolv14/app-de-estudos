@@ -186,3 +186,9 @@ export const IconeMicrofone = ({ tamanho = 16 }: P) => (
     <path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7" />
   </svg>
 )
+
+export const IconeFeito = ({ tamanho }: P) => (
+  <svg {...base(tamanho)}>
+    <path d="M5 12.5l4.2 4.2L19 7" />
+  </svg>
+)

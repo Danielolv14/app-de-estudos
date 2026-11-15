@@ -398,3 +398,44 @@ export function dadosFalsosDeAula(repo: Repositorio, agora: number): void {
   })
   repo.atualizarAula(antiga, { progresso: { '1': 'acertei', '2': 'acertei', '3': 'acertei', '4': 'errei', '5': 'acertei' } }, agora - 3 * 24 * HORA)
 }
+
+/**
+ * Canvas de mentira para os prints da configuração guiada (`--primeiro-uso`): conectado, com três cursos novos
+ * e as avaliações deles esperando a revisão, como fica logo depois de colar o token num app vazio.
+ */
+export function canvasDoPrimeiroUso(repo: Repositorio, agora: number): void {
+  const hoje = dataLocal(agora)
+  const cursos: CursoCanvas[] = [
+    { id: 201, nome: 'CÁLCULO II - Turma 02 (2026/2)', codigo: 'CALC2' },
+    { id: 202, nome: 'FÍSICA I - Turma 01', codigo: 'FIS1' },
+    { id: 203, nome: 'ALGORITMOS E ESTRUTURAS DE DADOS I', codigo: 'AED1' }
+  ]
+  const item = (o: Partial<ItemCanvas> & Pick<ItemCanvas, 'chave' | 'cursoId' | 'titulo'>): ItemCanvas => ({
+    tipo: 'atividade',
+    data: null,
+    pontos: null,
+    nota: null,
+    conteudo: '',
+    entregue: false,
+    ...o
+  })
+  const itens: ItemCanvas[] = [
+    item({ chave: 'tarefa:9101', cursoId: 201, titulo: 'Prova 1', tipo: 'prova', data: somarDias(hoje, -20), pontos: 25, nota: 18 }),
+    item({ chave: 'tarefa:9102', cursoId: 201, titulo: 'Prova 2', tipo: 'prova', data: somarDias(hoje, 9), pontos: 30 }),
+    item({ chave: 'tarefa:9103', cursoId: 201, titulo: 'Lista 4 - Integrais duplas', data: somarDias(hoje, 3), pontos: 5 }),
+    item({ chave: 'tarefa:9104', cursoId: 202, titulo: 'Prova 2 de Física', tipo: 'prova', data: somarDias(hoje, 14), pontos: 30 }),
+    item({ chave: 'tarefa:9105', cursoId: 202, titulo: 'Relatório do laboratório 3', data: somarDias(hoje, 6), pontos: 10 }),
+    item({ chave: 'tarefa:9106', cursoId: 202, titulo: 'Fórum de apresentação', pontos: 0 }),
+    item({ chave: 'tarefa:9107', cursoId: 203, titulo: 'Trabalho prático 2: listas encadeadas', data: somarDias(hoje, 11), pontos: 15 }),
+    item({ chave: 'evento:9108', cursoId: 203, titulo: 'Prova 2 de AED', tipo: 'prova', data: somarDias(hoje, 17) })
+  ]
+  const r = compararCanvas({ cursos, itens }, { materias: repo.materias(), eventos: repo.eventos(), vinculos: {} })
+  repo.gravarKv('revisao_canvas', { criadaEm: agora, cursos: r.cursos, itens: r.itens })
+  repo.gravarKv('canvas_token', 'falso')
+  repo.gravarKv('canvas_usuario', 'Aluno de teste')
+  repo.gravarKv('canvas_ultima_sync', agora)
+  repo.gravarKv(
+    'canvas_cursos',
+    cursos.map((c) => ({ id: c.id, nome: c.nome }))
+  )
+}

@@ -7,7 +7,7 @@ Decidida no grill-me de 2026-11-08. App de desktop para o PC pessoal (Windows) q
 | Tema | Decisão |
 |---|---|
 | Stack | Electron + React + TypeScript, dados em SQLite local (`%APPDATA%`). Inicia com o Windows, na bandeja. |
-| Onde roda | Só no PC pessoal. O estágio é presencial só na segunda, que é folga dos estudos; de terça a sexta é remoto, no PC pessoal. |
+| Onde roda | No PC pessoal (o estágio é presencial só na segunda, que é folga dos estudos; de terça a sexta é remoto). Desde a v1.8, também no PC de amigos que testam o app: banco novo começa vazio, com uma configuração guiada (boas-vindas, 6 passos feitos nas telas de verdade e o que é cada tela), e nada liga sozinho (bloqueio agendado, lembrete e resumo no Obsidian ficam desligados até a pessoa escolher). |
 | Bloqueio de sites | Arquivo `hosts` do Windows: Instagram e WhatsApp Web apontam para `0.0.0.0`. Vale para qualquer navegador. |
 | Permissão de admin | Um serviço do Windows instalado uma vez (único pedido de admin, na instalação). Na prática é uma tarefa agendada que roda como SYSTEM. O app fala com ele por arquivo: escreve `pedido.json` em `C:\ProgramData\AppDeEstudos` e lê a resposta em `status.json`. Fechar o app não desbloqueia, e o estado fica salvo em disco: se o PC reiniciar no meio da sessão, continua bloqueado. |
 | Navegador | O Daniel usa o **Brave** (definido em 2026-11-08). Ao iniciar a sessão, o app fecha o Brave normalmente e reabre com `--restore-last-session`. Faz o mesmo com o Chrome, se estiver aberto. As abas voltam, e Instagram e WhatsApp Web não conectam mais. Enquanto bloqueia, o serviço tira do Brave a janela privada com Tor e o DNS seguro, pelas políticas `TorDisabled` e `DnsOverHttpsMode`, porque os dois furariam o hosts. |

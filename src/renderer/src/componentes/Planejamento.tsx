@@ -30,6 +30,7 @@ export function BotaoReplanejar({ estado }: { estado: Estado }) {
     <>
       <button
         className="tecla"
+        data-tutorial={estado.ia.claude && !estado.propostaPlano && !ocupado ? 'planejar' : undefined}
         disabled={ocupado || !estado.ia.claude || !!estado.propostaPlano}
         title={!estado.ia.claude ? 'Precisa do Claude Code (veja em Ajustes)' : estado.propostaPlano ? 'Aplique ou descarte a proposta que está na tela, ou peça um ajuste nela' : undefined}
         onClick={() => setAberto(true)}
@@ -241,6 +242,7 @@ export function PropostaPlano({ estado }: { estado: Estado }) {
             {p.mudancas.length > 0 && (
               <button
                 className="tecla tecla--pequena tecla--ambar"
+                data-tutorial="planejar"
                 disabled={marcadas.size === 0 || refazendo}
                 onClick={() => void window.api.aplicarProposta([...marcadas])}
               >

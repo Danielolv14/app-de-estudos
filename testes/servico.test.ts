@@ -156,12 +156,13 @@ describe('serviço de bloqueio (hosts)', () => {
     expect(chaveExiste('BraveSoftware\\Brave')).toBe(false)
   })
 
-  it('no bloqueio, tira a janela com Tor e o DNS seguro do Brave (e o DNS seguro do Chrome); ao liberar, tira as políticas', () => {
+  it('no bloqueio, tira a janela com Tor e o DNS seguro do Brave (e o DNS seguro do Chrome e do Edge); ao liberar, tira as políticas', () => {
     pedir({ bloquear: true, dominios: ['instagram.com'], versao: 20 })
     rodar()
     expect(valorReg('BraveSoftware\\Brave', 'TorDisabled')).toBe('0x1')
     expect(valorReg('BraveSoftware\\Brave', 'DnsOverHttpsMode')).toBe('off')
     expect(valorReg('Google\\Chrome', 'DnsOverHttpsMode')).toBe('off')
+    expect(valorReg('Microsoft\\Edge', 'DnsOverHttpsMode')).toBe('off')
     // O app compara esta versão para pedir "Reinstalar" quando o script instalado for mais velho.
     expect(status()).toMatchObject({ bloqueado: true, politicas: true, servico: VERSAO_SERVICO })
 
@@ -170,6 +171,7 @@ describe('serviço de bloqueio (hosts)', () => {
     expect(valorReg('BraveSoftware\\Brave', 'TorDisabled')).toBeNull()
     expect(chaveExiste('BraveSoftware\\Brave')).toBe(false)
     expect(chaveExiste('Google\\Chrome')).toBe(false)
+    expect(chaveExiste('Microsoft\\Edge')).toBe(false)
     expect(status()).toMatchObject({ bloqueado: false, politicas: true })
   })
 

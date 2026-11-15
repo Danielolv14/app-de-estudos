@@ -8,14 +8,14 @@ import { execFile, spawn, type ChildProcess } from 'node:child_process'
 import { existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { Config, StatusBloqueio } from '@shared/tipos'
-import { aspas, iniciarPowerShell, rodarComoAdmin } from './powershell'
+import { aspas, iniciarPowerShell, rodarComoAdmin, rodarPowerShell } from './powershell'
 
 export const PASTA_DADOS = join(process.env.ProgramData ?? 'C:\\ProgramData', 'AppDeEstudos')
 const PEDIDO = join(PASTA_DADOS, 'pedido.json')
 const STATUS = join(PASTA_DADOS, 'status.json')
 
 /** Versão do `servico-bloqueio.ps1` que este app espera (a variável `$VersaoServico` do script). */
-export const VERSAO_SERVICO = 3
+export const VERSAO_SERVICO = 4
 
 type StatusServico = { versao: number | null; bloqueado: boolean; vivoEm: number; erro: string | null; servico?: number }
 
@@ -72,10 +72,11 @@ async function pedir(bloquear: boolean, dominios: string[]): Promise<RespostaSer
 
 // ---------- Navegadores ----------
 
-/** Navegadores que o app reinicia. O Brave é o do Daniel; o Chrome continua por garantia. */
+/** Navegadores que o app reinicia. O Brave é o do Daniel; o Chrome e o Edge são os de quem testa o app. */
 export const NAVEGADORES = [
   { nome: 'Brave', imagem: 'brave.exe', pasta: ['BraveSoftware', 'Brave-Browser', 'Application'] },
-  { nome: 'Chrome', imagem: 'chrome.exe', pasta: ['Google', 'Chrome', 'Application'] }
+  { nome: 'Chrome', imagem: 'chrome.exe', pasta: ['Google', 'Chrome', 'Application'] },
+  { nome: 'Edge', imagem: 'msedge.exe', pasta: ['Microsoft', 'Edge', 'Application'] }
 ] as const
 
 type Navegador = (typeof NAVEGADORES)[number]
@@ -86,6 +87,19 @@ function processoRodando(imagem: string): Promise<boolean> {
       resolve(String(out).toLowerCase().includes(`"${imagem.toLowerCase()}"`))
     )
   })
+}
+
+/**
+ * Tem alguma janela do navegador aberta. Só o processo rodando não basta: o Edge fica rodando sem janela
+ * (a "Inicialização rápida"), e reiniciar abriria uma janela que a pessoa não tinha.
+ */
+async function temJanelaAberta(imagem: string): Promise<boolean> {
+  const nome = imagem.replace(/\.exe$/i, '')
+  const r = await rodarPowerShell(
+    `@(Get-Process -Name ${aspas(nome)} -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 }).Count`,
+    15_000
+  )
+  return Number(r.saida.trim()) > 0
 }
 
 function caminhoNavegador(n: Navegador): string | null {
@@ -106,7 +120,7 @@ const taskkill = (args: string[]) => new Promise<void>((r) => execFile('taskkill
  * Se ele não fechar em 10 s (ex.: "continuar rodando em segundo plano"), é fechado à força.
  */
 async function reiniciarNavegador(n: Navegador): Promise<boolean> {
-  if (!(await processoRodando(n.imagem))) return false
+  if (!(await temJanelaAberta(n.imagem))) return false
   const caminho = caminhoNavegador(n)
   await taskkill(['/IM', n.imagem])
   for (let i = 0; i < 20 && (await processoRodando(n.imagem)); i++) await esperar(500)

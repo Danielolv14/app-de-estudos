@@ -29,3 +29,12 @@ nsis:
   createStartMenuShortcut: true
   shortcutName: App de Estudos
   artifactName: App-de-Estudos-${version}-instalador.${ext}
+  # Desinstalar tira o bloqueio de sites e o abrir com o Windows (menos na atualizacao).
+  include: resources/installer.nsh
+# Atualizacao automatica: o app instalado procura versao nova nas releases publicas do GitHub.
+# Publicar uma versao: npm run publicar (usa o login do gh; o token nao fica gravado).
+publish:
+  provider: github
+  owner: Danielolv14
+  repo: app-de-estudos
+  releaseType: release

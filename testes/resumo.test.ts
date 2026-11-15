@@ -10,7 +10,7 @@ const wasm = createRequire(import.meta.url).resolve('sql.js/dist/sql-wasm.wasm')
 describe('resumo no vault', () => {
   it('mostra avaliações, notas, o dia, atrasadas, próximos dias, horas e sessões', async () => {
     const repo = new Repositorio(await Banco.abrir(null, wasm))
-    prepararDados(repo)
+    prepararDados(repo, true)
     const calc = repo.materias()[0].id
     const s = repo.abrirSessao({ tarefaId: null, materiaId: calc, dia: '2026-11-10', inicio: 1 })
     repo.fecharSessao(s, { fim: 2, estudoSeg: 5400, pausaSeg: 300, antesDaMeta: true, checkinFeito: '3.4 | 3.5', checkinTravou: '' })

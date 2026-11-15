@@ -63,8 +63,8 @@ describe('banco e repositório', () => {
 
   it('v1.1: importa as notas que já saíram e as metas das provas passam a ser calculadas', async () => {
     const repo = new Repositorio(await Banco.abrir(null, wasm))
-    prepararDados(repo)
-    prepararDados(repo) // abrir de novo não duplica nada
+    prepararDados(repo, true)
+    prepararDados(repo, true) // abrir de novo não duplica nada
     const [calc, arq] = repo.materias()
     const eventos = repo.eventos()
     expect(eventos.filter((e) => e.titulo === 'Prova 1 de Cálculo')).toHaveLength(1)
@@ -75,12 +75,24 @@ describe('banco e repositório', () => {
     expect(notasDaMateria(eventos, arq.id).faltam).toBe(53)
   })
 
+  it('quem instala do zero começa com o app vazio, e abrir de novo continua vazio', async () => {
+    const repo = new Repositorio(await Banco.abrir(null, wasm))
+    prepararDados(repo)
+    prepararDados(repo)
+    expect(repo.materias()).toHaveLength(0)
+    expect(repo.tarefas()).toHaveLength(0)
+    expect(repo.eventos()).toHaveLength(0)
+    expect(repo.config().semanaPadrao).toEqual([])
+    // As atualizações de dados das versões antigas já ficam marcadas como feitas.
+    expect(repo.lerKv('versao_dados')).toBe(3)
+  })
+
   it('v1.1: não importa as notas se você já lançou alguma à mão', async () => {
     const repo = new Repositorio(await Banco.abrir(null, wasm))
     semear(repo)
     const p3 = repo.eventos().find((e) => e.titulo === 'Prova 3 de Cálculo')!
     repo.salvarEvento({ ...p3, nota: 20 })
-    prepararDados(repo)
+    prepararDados(repo, true)
     expect(repo.eventos().some((e) => e.titulo === 'Prova 1 de Cálculo')).toBe(false)
     expect(repo.eventos().some((e) => e.titulo === 'Prova 1 de Arquitetura')).toBe(true)
   })

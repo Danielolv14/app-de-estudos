@@ -1,5 +1,6 @@
-// Dados iniciais: o plano de "Rotina de estudos (fim de 2026/2)" do vault, para o app já começar útil.
-// Só roda quando o banco está vazio. As estimativas de tempo são um chute inicial e podem ser ajustadas na tela Plano.
+// Dados iniciais: o plano de "Rotina de estudos (fim de 2026/2)" do Daniel. Hoje só entra nos prints e no vídeo
+// (o modo captura): quem instala do zero começa com o app vazio e o "Primeiros passos" no Foco.
+// Só roda quando o banco está vazio.
 import type { Repositorio } from './repositorio'
 import type { TipoEvento } from '@shared/tipos'
 import { SEMESTRE_PADRAO } from '@shared/padroes'
@@ -45,9 +46,12 @@ const EVENTOS: E[] = [
   ['2026-12-11', 'arq', 'Reavaliação de Arquitetura', 'reavaliacao']
 ]
 
-/** O que roda ao abrir o app: o plano inicial (banco vazio) e depois as atualizações de dados de cada versão. */
-export function prepararDados(repo: Repositorio): void {
-  semear(repo)
+/**
+ * O que roda ao abrir o app: o plano de exemplo (só com `planoDeExemplo` e o banco vazio) e depois as atualizações
+ * de dados de cada versão, que só mexem nas matérias Cálculo e Arquitetura de quem já tinha o plano antigo.
+ */
+export function prepararDados(repo: Repositorio, planoDeExemplo = false): void {
+  if (planoDeExemplo) semear(repo)
   atualizarDados(repo)
 }
 

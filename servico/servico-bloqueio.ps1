@@ -7,7 +7,7 @@
 #
 # Enquanto bloqueia, tambem liga politicas dos navegadores que furariam o hosts:
 #  - Brave: sem janela privada com Tor (a Tor resolve o endereco fora do PC) e sem DNS seguro;
-#  - Chrome: sem DNS seguro.
+#  - Chrome e Edge: sem DNS seguro.
 # Ao liberar, tira os valores que ele mesmo colocou. Se ja existia um valor diferente, ele e
 # trocado durante o bloqueio e removido depois (neste PC nao havia nenhum em 2026-11).
 #
@@ -29,12 +29,13 @@ param(
 )
 
 # Sobe quando o script muda. O app compara e pede para reinstalar se o instalado for mais velho.
-$VersaoServico = 3
+$VersaoServico = 4
 
 $Regras = @(
   @{ Chave = 'BraveSoftware\Brave'; Nome = 'TorDisabled'; Valor = 1; Tipo = 'DWord' },
   @{ Chave = 'BraveSoftware\Brave'; Nome = 'DnsOverHttpsMode'; Valor = 'off'; Tipo = 'String' },
-  @{ Chave = 'Google\Chrome'; Nome = 'DnsOverHttpsMode'; Valor = 'off'; Tipo = 'String' }
+  @{ Chave = 'Google\Chrome'; Nome = 'DnsOverHttpsMode'; Valor = 'off'; Tipo = 'String' },
+  @{ Chave = 'Microsoft\Edge'; Nome = 'DnsOverHttpsMode'; Valor = 'off'; Tipo = 'String' }
 )
 
 $ErrorActionPreference = 'Stop'

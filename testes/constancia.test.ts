@@ -74,7 +74,7 @@ describe('constância', () => {
 
   it('o resumo do vault traz os simulados corrigidos e a constância', async () => {
     const repo = new Repositorio(await Banco.abrir(null, wasm))
-    prepararDados(repo)
+    prepararDados(repo, true)
     const calc = repo.materias()[0].id
     const id = repo.criarSimulado({
       materiaId: calc,

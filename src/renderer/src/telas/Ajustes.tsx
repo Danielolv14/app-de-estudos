@@ -2,10 +2,12 @@ import { useState, type CSSProperties } from 'react'
 import type { BlocoSemana, Config, Estado, HorarioBloqueio, Materia } from '@shared/tipos'
 import { CORES_MATERIA } from '@shared/padroes'
 import { siglaAutomatica } from '@shared/sigla'
+import { NOME_MATERIA_NOVA } from '@shared/tutorial'
 import { formatarDuracao, removidosDasListas } from '@shared/regras'
 import { Led, Modal } from '../componentes/Basicos'
 import { IconeFechar, IconeMais } from '../componentes/Icones'
 import { SecaoCanvas } from '../componentes/Canvas'
+import { LinhaAtualizacao, RelatarProblema } from '../componentes/Relatar'
 
 const DIAS = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado']
 const ORDEM_DIAS = [1, 2, 3, 4, 5, 6, 0]
@@ -20,6 +22,7 @@ export function Ajustes({ estado }: { estado: Estado }) {
   const { config, bloqueio, agendado } = estado
   // Sessão ou horário agendado: as listas só aceitam acréscimos e a agenda fica travada.
   const travado = !!estado.ativa || agendado.ligado
+  const [relatando, setRelatando] = useState(false)
   const materias = estado.materias.filter((m) => !m.arquivada)
   const arquivadas = estado.materias.filter((m) => m.arquivada)
   const salvar = (parcial: Partial<Config>) => void window.api.salvarConfig({ ...config, ...parcial })
@@ -71,7 +74,7 @@ export function Ajustes({ estado }: { estado: Estado }) {
           Os sites são bloqueados pelo arquivo hosts do Windows, por um serviço que roda como sistema. Ele é instalado uma única vez,
           com um pedido de administrador. Fechar o app não desliga o bloqueio, e ele continua depois de reiniciar o PC.
         </p>
-        <div className="estado-bloqueio">
+        <div className="estado-bloqueio" data-tutorial="instalar-bloqueio">
           <Led aceso={situacao.led} cor={situacao.cor} />
           <div>
             <strong>{situacao.titulo}</strong>
@@ -96,11 +99,11 @@ export function Ajustes({ estado }: { estado: Estado }) {
 
         <label className="opcao" style={{ margin: '6px 0 18px' }}>
           <input type="checkbox" className="marcar" checked={config.reiniciarNavegador} onChange={(e) => salvar({ reiniciarNavegador: e.target.checked })} />
-          Reiniciar o Brave (e o Chrome, se estiver aberto) ao começar a sessão, para derrubar as abas que já estavam abertas
+          Reiniciar o navegador aberto (Brave, Chrome ou Edge) ao começar a sessão, para derrubar as abas que já estavam abertas. As abas voltam sozinhas
         </label>
         <p className="mudo" style={{ margin: '-8px 0 18px', maxWidth: '68ch' }}>
-          Durante o bloqueio, o Brave fica sem a janela privada com Tor e sem o DNS seguro, porque os dois passariam por cima do
-          bloqueio. Por isso ele mostra &ldquo;gerenciado pela sua organização&rdquo; até o bloqueio acabar.
+          Durante o bloqueio, o Chrome, o Edge e o Brave ficam sem o DNS seguro (e o Brave sem a janela privada com Tor), porque eles
+          passariam por cima do bloqueio. Por isso o navegador mostra &ldquo;gerenciado pela sua organização&rdquo; até o bloqueio acabar.
         </p>
 
         <div className="form">
@@ -145,7 +148,7 @@ export function Ajustes({ estado }: { estado: Estado }) {
           No horário, aparece uma notificação com a tarefa do dia. Ela se repete até o timer começar, a não ser que você adie ou dispense.
           Só avisa em dia que tem tarefa pendente.
         </p>
-        <div className="grade-lembretes">
+        <div className="grade-lembretes" data-tutorial="lembretes">
           {ORDEM_DIAS.map((i) => {
             const l = config.lembretes[i]
             const mudar = (parcial: Partial<typeof l>) =>
@@ -193,7 +196,7 @@ export function Ajustes({ estado }: { estado: Estado }) {
         <button
           className="tecla tecla--pequena"
           style={{ marginTop: 8 }}
-          onClick={() => void window.api.salvarMateria({ nome: 'Nova matéria', cor: CORES_MATERIA[materias.length % CORES_MATERIA.length] })}
+          onClick={() => void window.api.salvarMateria({ nome: NOME_MATERIA_NOVA, cor: CORES_MATERIA[materias.length % CORES_MATERIA.length] })}
         >
           <IconeMais tamanho={15} />
           Adicionar matéria
@@ -203,8 +206,13 @@ export function Ajustes({ estado }: { estado: Estado }) {
       <Semestre estado={estado} arquivadas={arquivadas} />
 
       <section className="secao">
-        <h2>Resumo no Obsidian</h2>
-        <p>O app reescreve esta nota sempre que algo muda: plano, provas e horas por matéria. Assim o Claude Code enxerga tudo nas conversas.</p>
+        <h2>
+          Resumo no Obsidian <span className="titulo-apagado">opcional</span>
+        </h2>
+        <p>
+          Para quem usa o Obsidian: o app reescreve esta nota sempre que algo muda (plano, provas e horas por matéria). Assim o Claude Code enxerga
+          tudo nas conversas. Desligado, nada é escrito fora do app.
+        </p>
         <div className="linha-campo">
           <input className="campo" readOnly value={config.caminhoResumoVault || 'Desligado'} aria-label="Arquivo do resumo" />
           <button className="tecla tecla--pequena" onClick={() => void window.api.escolherVault()}>
@@ -228,6 +236,17 @@ export function Ajustes({ estado }: { estado: Estado }) {
           <input type="checkbox" className="marcar" checked={config.miniTimer} onChange={(e) => salvar({ miniTimer: e.target.checked })} />
           Mostrar o mini-timer flutuante durante a sessão, quando a janela do app não estiver na frente
         </label>
+        <div className="linha-campo" style={{ marginTop: 16 }}>
+          <button className="tecla tecla--pequena" onClick={() => void window.api.irTutorial(0)}>
+            Ver a configuração guiada de novo
+          </button>
+          <button className="tecla tecla--pequena" data-acao="relatar" onClick={() => setRelatando(true)}>
+            Relatar um problema
+          </button>
+          <span className="mudo">Os seus dados ficam só neste PC.</span>
+        </div>
+        <LinhaAtualizacao estado={estado} />
+        {relatando && <RelatarProblema aoFechar={() => setRelatando(false)} />}
       </section>
     </div>
   )
@@ -286,7 +305,7 @@ function BloqueioAgendado({ estado, travado, salvar }: { estado: Estado; travado
     <section className="secao">
       <h2>Bloqueio agendado</h2>
       <p>
-        Nos dias marcados, o bloqueio liga sozinho no horário, mesmo sem o timer, e reinicia o Brave como no começo da sessão. Ele só acaba antes do fim
+        Nos dias marcados, o bloqueio liga sozinho no horário, mesmo sem o timer, e reinicia o navegador como no começo da sessão. Ele só acaba antes do fim
         quando você bate a meta do dia. Em dia sem meta (sem tarefa no plano), não bloqueia. Funciona com o app aberto, que já começa junto com o Windows.
       </p>
       {travado && (
@@ -347,8 +366,9 @@ function SecaoIa({ estado, salvar }: { estado: Estado; salvar: (p: Partial<Confi
     <section className="secao">
       <h2>IA, pelo Claude Code</h2>
       <p>
-        O simulado, a correção por foto, a leitura do plano de ensino e o replanejamento usam o Claude Code deste PC, com a sua assinatura. Ele roda em
-        modo restrito: só lê os arquivos que o app manda, sem os seus hooks, sem MCP e sem rodar comandos.
+        A aula, o simulado, a correção por foto, a leitura do plano de ensino e o replanejamento usam o Claude Code deste PC, com a sua assinatura
+        (precisa de um plano pago do Claude, como o Pro). Ele roda em modo restrito: só lê os arquivos que o app manda, sem os seus hooks, sem MCP e
+        sem rodar comandos. Sem ele, o resto do app funciona normalmente.
       </p>
       <div className="estado-bloqueio">
         <Led aceso={led as boolean} cor={cor as 'verde'} />
