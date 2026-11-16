@@ -1,6 +1,8 @@
 // As tarefas de IA do app: testar a conexão, gerar e corrigir simulados, ler o plano de ensino, replanejar
 // e dar aula (montar o material da sessão, responder como professor e criar mais exercícios).
 // Uma de cada vez. Cada uma roda numa pasta própria, que é a única que a IA consegue ler.
+// A IA roda pelo Claude Code (claude.ts) ou pelo Codex (codex.ts), com o login da própria pessoa. Os pedidos são
+// escritos para o Claude Code; para o Codex, anexos.ts junta o texto dos PDFs e anexa as fotos.
 import { copyFileSync, cpSync, existsSync, mkdirSync, renameSync, rmSync } from 'node:fs'
 import { basename, extname, join } from 'node:path'
 import type {
@@ -12,6 +14,7 @@ import type {
   PedidoReplanejar,
   PedidoSimulado,
   PerguntaAula,
+  ProvedorIa,
   TipoTrabalhoIa,
   TrabalhoIa
 } from '@shared/tipos'
@@ -29,6 +32,8 @@ import {
 } from '@shared/respostas-ia'
 import { aulaSemGabarito } from '@shared/aula'
 import { acharClaude, rodarClaude, type ChamadaClaude, type Esforco, type RespostaClaude } from './claude'
+import { acharCodex, rodarCodex } from './codex'
+import { anexarParaCodex, type Anexos, type LerPdf } from './anexos'
 import {
   FORMATO_AULA,
   FORMATO_CORRECAO,
@@ -69,13 +74,25 @@ const LIMITES: Record<TipoTrabalhoIa, { esforco: Esforco; minutos: number }> = {
   'mais-exercicios': { esforco: 'medium', minutos: 8 }
 }
 
+/** Uma chamada para a IA em uso. `imagens` só vale para o Codex (o Claude Code lê as fotos com a ferramenta Read). */
+export type ChamadaIa = ChamadaClaude & { provedor: ProvedorIa; imagens: string[] }
+
+/** Chama a IA certa. */
+export function rodarIa(c: ChamadaIa): Promise<RespostaClaude> {
+  return c.provedor === 'codex' ? rodarCodex(c) : rodarClaude(c)
+}
+
+export const NOME_IA: Record<ProvedorIa, string> = { claude: 'Claude Code', codex: 'Codex' }
+
 export type OpcoesAssistente = {
   /** Pasta de dados do app (%APPDATA%\App de Estudos). */
   pastaDados: string
   agora: () => number
   mudou: () => void
-  rodar?: (c: ChamadaClaude) => Promise<RespostaClaude>
-  acharExe?: (escolhido: string) => string | null
+  rodar?: (c: ChamadaIa) => Promise<RespostaClaude>
+  acharExe?: (provedor: ProvedorIa, escolhido: string) => string | null
+  /** Nos testes: um leitor de PDF falso. */
+  lerPdf?: LerPdf
   /** Nos testes: argumentos antes dos do Claude (o script falso). */
   prefixo?: string[]
   /** Copia a foto para a pasta da tarefa e devolve o caminho final. No app, diminui as fotos grandes demais. */
@@ -95,22 +112,33 @@ export class Assistente {
     private readonly o: OpcoesAssistente
   ) {}
 
-  private cacheExe: { chave: string; ate: number; exe: string | null } | null = null
+  private cacheIa: { chave: string; ate: number; ia: Pick<EstadoIa, 'provedor' | 'exe' | 'encontrados'> } | null = null
 
-  /** Caminho do claude.exe. Guardado por 30 s: o estado da tela é montado várias vezes por segundo. */
-  exe(): string | null {
-    const chave = this.repo.config().caminhoClaude
+  /**
+   * A IA em uso e o caminho do programa dela. Guardado por 30 s: o estado da tela é montado várias vezes por segundo.
+   * No automático, vale o Claude Code se estiver instalado, senão o Codex.
+   */
+  ia(): Pick<EstadoIa, 'provedor' | 'exe' | 'encontrados'> {
+    const c = this.repo.config()
+    const chave = JSON.stringify([c.provedorIa, c.caminhoClaude, c.caminhoCodex])
     const agora = Date.now()
-    if (this.cacheExe && this.cacheExe.chave === chave && this.cacheExe.ate > agora) return this.cacheExe.exe
-    const exe = (this.o.acharExe ?? acharClaude)(chave)
-    this.cacheExe = { chave, ate: agora + 30_000, exe }
-    return exe
+    if (this.cacheIa && this.cacheIa.chave === chave && this.cacheIa.ate > agora) return this.cacheIa.ia
+    const achar = this.o.acharExe ?? ((p: ProvedorIa, escolhido: string) => (p === 'codex' ? acharCodex(escolhido) : acharClaude(escolhido)))
+    const encontrados = { claude: achar('claude', c.caminhoClaude), codex: achar('codex', c.caminhoCodex) }
+    const provedor: ProvedorIa = c.provedorIa === 'auto' ? (encontrados.claude || !encontrados.codex ? 'claude' : 'codex') : c.provedorIa
+    const ia = { provedor, exe: encontrados[provedor], encontrados }
+    this.cacheIa = { chave, ate: agora + 30_000, ia }
+    return ia
+  }
+
+  exe(): string | null {
+    return this.ia().exe
   }
 
   estado(): EstadoIa {
     const d = new Date(this.o.agora())
     const uso = this.repo.usoIaDesde(new Date(d.getFullYear(), d.getMonth(), 1).getTime())
-    return { claude: this.exe(), trabalho: this.trabalho, ultimo: this.ultimo, usosMes: uso.usos, tokensMes: uso.tokens }
+    return { ...this.ia(), trabalho: this.trabalho, ultimo: this.ultimo, usosMes: uso.usos, tokensMes: uso.tokens }
   }
 
   ocupado(): boolean {
@@ -131,23 +159,33 @@ export class Assistente {
     tipo: TipoTrabalhoIa,
     descricao: string,
     alvo: { simuladoId?: number; aulaId?: number },
-    fn: (chamar: (pasta: string, pedido: string, formato: object) => Promise<unknown>) => Promise<string>
+    fn: (chamar: (pasta: string, pedido: string, formato: object, anexos?: Anexos) => Promise<unknown>) => Promise<string>
   ): Promise<Resultado> {
     if (this.trabalho) return { ok: false, mensagem: 'A IA já está trabalhando em outra coisa. Espere terminar ou cancele.' }
-    const exe = this.exe()
-    if (!exe) return this.terminar(tipo, { ok: false, mensagem: 'Não achei o Claude Code neste PC. Instale ou escolha o claude.exe em Ajustes.' })
+    const { provedor, exe } = this.ia()
+    if (!exe)
+      return this.terminar(tipo, {
+        ok: false,
+        mensagem:
+          provedor === 'codex'
+            ? 'Não achei o Codex neste PC. Instale ou escolha o codex.exe em Ajustes.'
+            : 'Não achei o Claude Code neste PC. Instale ou escolha o claude.exe em Ajustes.'
+      })
 
     this.trabalho = { tipo, descricao, desde: this.o.agora(), simuladoId: alvo.simuladoId ?? null, aulaId: alvo.aulaId ?? null }
     this.ultimo = null
     this.controle = new AbortController()
     this.o.mudou()
-    const modelo = this.repo.config().modeloIa
-    const chamar = async (pasta: string, pedido: string, formato: object): Promise<unknown> => {
-      const r = await (this.o.rodar ?? rodarClaude)({
+    const modelo = provedor === 'codex' ? 'codex' : this.repo.config().modeloIa
+    const chamar = async (pasta: string, pedido: string, formato: object, anexos?: Anexos): Promise<unknown> => {
+      const pronto = provedor === 'codex' && anexos ? await anexarParaCodex(pedido, anexos, this.o.lerPdf) : { pedido, imagens: [] }
+      const r = await (this.o.rodar ?? rodarIa)({
+        provedor,
         exe,
         prefixo: this.o.prefixo,
         pasta,
-        pedido,
+        pedido: pronto.pedido,
+        imagens: pronto.imagens,
         formato,
         modelo,
         esforco: LIMITES[tipo].esforco,
@@ -209,9 +247,11 @@ export class Assistente {
   // ---------- Teste ----------
 
   testar(): Promise<Resultado> {
-    return this.executar('teste', 'Testando o Claude Code', {}, async (chamar) => {
+    const { provedor } = this.ia()
+    return this.executar('teste', `Testando o ${NOME_IA[provedor]}`, {}, async (chamar) => {
       const dados = (await chamar(this.pastaLimpa('teste'), PEDIDO_TESTE, FORMATO_TESTE)) as { ok?: unknown }
-      if (dados?.ok !== true) throw new RespostaInvalida('O Claude Code respondeu, mas não do jeito esperado. Tente de novo.')
+      if (dados?.ok !== true) throw new RespostaInvalida(`O ${NOME_IA[provedor]} respondeu, mas não do jeito esperado. Tente de novo.`)
+      if (provedor === 'codex') return 'O Codex está funcionando com a sua conta do ChatGPT.'
       const modelo = this.repo.config().modeloIa === 'opus' ? 'Opus' : 'Sonnet'
       return `O Claude Code está funcionando com o ${modelo}.`
     })
@@ -259,7 +299,8 @@ export class Assistente {
           modelo,
           materiais
         }),
-        FORMATO_PROVA
+        FORMATO_PROVA,
+        { ler: [...(modelo ? [modelo] : []), ...materiais], tema: p.conteudos }
       )
       const prova = validarProva(dados, total)
       this.repo.criarSimulado({
@@ -319,11 +360,8 @@ export class Assistente {
     const materia = this.repo.materias().find((m) => m.id === s.materiaId)?.nome ?? 'estudo livre'
     return this.executar('corrigir-simulado', `Corrigindo o simulado de ${materia}`, { simuladoId: id }, async (chamar) => {
       const pasta = this.pastaSimulado(id)
-      const dados = await chamar(
-        pasta,
-        pedidoCorrigir({ materia, prova: JSON.stringify(s.prova, null, 1), fotos: s.fotos.map((f) => join(pasta, f)) }),
-        FORMATO_CORRECAO
-      )
+      const fotos = s.fotos.map((f) => join(pasta, f))
+      const dados = await chamar(pasta, pedidoCorrigir({ materia, prova: JSON.stringify(s.prova, null, 1), fotos }), FORMATO_CORRECAO, { ler: fotos })
       const correcao = validarCorrecao(dados, s.prova, this.o.agora())
       this.repo.atualizarSimulado(id, { correcao })
       return `Correção pronta: ${formatarNota(correcao.nota)} de ${formatarNota(correcao.total)} (estimativa).`
@@ -339,7 +377,9 @@ export class Assistente {
     return this.executar('ler-plano', `Lendo o plano de ensino${materia ? ` de ${materia.nome}` : ''}`, {}, async (chamar) => {
       const pasta = this.pastaLimpa('plano-de-ensino')
       const copia = this.copiar(arquivo, pasta, 'plano')
-      const dados = await chamar(pasta, pedidoLer({ arquivo: copia, hoje: dataLocal(this.o.agora()), materia: materia?.nome ?? null }), FORMATO_LEITURA)
+      const dados = await chamar(pasta, pedidoLer({ arquivo: copia, hoje: dataLocal(this.o.agora()), materia: materia?.nome ?? null }), FORMATO_LEITURA, {
+        ler: [copia]
+      })
       const lido = validarLeitura(dados)
       const leitura: LeituraPlano = {
         arquivo: basename(arquivo),
@@ -412,7 +452,8 @@ export class Assistente {
           pedido: p.pedido,
           materiais
         }),
-        FORMATO_AULA
+        FORMATO_AULA,
+        { ler: materiais, tema: `${tema} ${p.pedido}` }
       )
       const nomes = materiais.map((m) => basename(m))
       const conteudo = validarAula(dados, nomes)
@@ -499,7 +540,8 @@ export class Assistente {
           exercicio: p.exercicio,
           referencia: escolhido?.resposta || null
         }),
-        FORMATO_PROFESSOR
+        FORMATO_PROFESSOR,
+        { ler: fotos, consultar: this.materiaisDaAula(a), tema: a.tema }
       )
       const r = validarRespostaProfessor(
         dados,
@@ -554,7 +596,8 @@ export class Assistente {
       const dados = (await chamar(
         pasta,
         pedidoMaisExercicios({ materia, tema: a.tema, aula: JSON.stringify(a.conteudo), materiais: this.materiaisDaAula(a), errados, pedido }),
-        FORMATO_EXERCICIOS
+        FORMATO_EXERCICIOS,
+        { ler: [], consultar: this.materiaisDaAula(a), tema: a.tema }
       )) as { exercicios?: unknown } | null
       const atual = this.repo.aula(a.id) ?? a
       const inicio = atual.conteudo.exercicios.reduce((m, e) => Math.max(m, e.numero), 0) + 1

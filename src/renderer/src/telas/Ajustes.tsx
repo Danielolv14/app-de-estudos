@@ -352,53 +352,100 @@ function BloqueioAgendado({ estado, travado, salvar }: { estado: Estado; travado
 
 function SecaoIa({ estado, salvar }: { estado: Estado; salvar: (p: Partial<Config>) => void }) {
   const { ia, config } = estado
+  const codex = ia.provedor === 'codex'
+  const nome = codex ? 'Codex' : 'Claude Code'
+  const programa = codex ? 'codex.exe' : 'claude.exe'
   const testando = ia.trabalho?.tipo === 'teste'
   const teste = ia.ultimo?.tipo === 'teste' ? ia.ultimo : null
-  const naoLogado = !!teste && !teste.ok && teste.mensagem.includes('auth login')
-  const [led, cor, titulo, texto] = !ia.claude
-    ? [false, 'vermelho', 'Claude Code não encontrado', 'Instale o Claude Code ou escolha o claude.exe à mão.']
-    : teste && !teste.ok
-      ? [true, 'ambar', 'O Claude Code não respondeu', teste.mensagem]
-      : teste?.ok
-        ? [true, 'verde', 'Funcionando', teste.mensagem]
-        : [true, 'verde', 'Claude Code encontrado', ia.claude]
+  const naoLogado = !!teste && !teste.ok && /auth login|codex login/.test(teste.mensagem)
+  const nenhuma = config.provedorIa === 'auto' && !ia.encontrados.claude && !ia.encontrados.codex
+  const outra = codex ? ia.encontrados.claude : ia.encontrados.codex
+  const [led, cor, titulo, texto] = nenhuma
+    ? [false, 'vermelho', 'Nenhuma IA encontrada', 'Instale o Claude Code ou o Codex (veja abaixo), ou escolha o programa à mão.']
+    : !ia.exe
+      ? [false, 'vermelho', `${nome} não encontrado`, `Instale o ${nome} ou escolha o ${programa} à mão.`]
+      : teste && !teste.ok
+        ? [true, 'ambar', `O ${nome} não respondeu`, teste.mensagem]
+        : teste?.ok
+          ? [true, 'verde', 'Funcionando', teste.mensagem]
+          : [true, 'verde', `${nome} encontrado`, ia.exe]
   return (
     <section className="secao">
-      <h2>IA, pelo Claude Code</h2>
+      <h2>IA</h2>
       <p>
-        A aula, o simulado, a correção por foto, a leitura do plano de ensino e o replanejamento usam o Claude Code deste PC, com a sua assinatura
-        (precisa de um plano pago do Claude, como o Pro). Ele roda em modo restrito: só lê os arquivos que o app manda, sem os seus hooks, sem MCP e
-        sem rodar comandos. Sem ele, o resto do app funciona normalmente.
+        A aula, o simulado, a correção por foto, a leitura do plano de ensino e o replanejamento usam uma IA instalada neste PC, com a sua própria
+        conta: o Claude Code (precisa de um plano pago do Claude, como o Pro) ou o Codex, da OpenAI (precisa do ChatGPT pago, como o Plus). Ela só
+        lê o que o app manda, sem os seus ajustes, sem MCP e sem mudar nada no PC. Sem IA, o resto do app funciona normalmente.
       </p>
+      <div className="linha-campo">
+        <label htmlFor="provedor-ia">Qual IA usar</label>
+        <select
+          id="provedor-ia"
+          className="seletor"
+          style={{ width: 360 }}
+          value={config.provedorIa}
+          disabled={!!ia.trabalho}
+          onChange={(e) => salvar({ provedorIa: e.target.value as Config['provedorIa'] })}
+        >
+          <option value="auto">Automático: a que estiver instalada</option>
+          <option value="claude">Claude, pelo Claude Code</option>
+          <option value="codex">ChatGPT, pelo Codex</option>
+        </select>
+      </div>
       <div className="estado-bloqueio">
         <Led aceso={led as boolean} cor={cor as 'verde'} />
         <div>
           <strong>{titulo}</strong>
           <span className="quebra">{texto}</span>
         </div>
-        <button className="tecla tecla--pequena" disabled={!ia.claude || !!ia.trabalho} onClick={() => void window.api.testarIa()}>
+        <button className="tecla tecla--pequena" disabled={!ia.exe || !!ia.trabalho} onClick={() => void window.api.testarIa()}>
           {testando ? 'Testando...' : 'Testar'}
         </button>
-        <button className="tecla tecla--pequena" onClick={() => void window.api.escolherClaude()}>
-          Escolher o claude.exe
+        <button className="tecla tecla--pequena" onClick={() => void window.api.escolherProgramaIa(ia.provedor)}>
+          Escolher o {programa}
         </button>
       </div>
-      {naoLogado && (
+      {!ia.exe && outra && (
         <p className="mudo" style={{ maxWidth: '68ch' }}>
-          O Claude Code do app desktop tem login próprio. O de linha de comando precisa entrar uma vez: abra o terminal, rode{' '}
-          <code>claude auth login</code>, entre com a sua conta no navegador e clique em Testar de novo.
+          O {codex ? 'Claude Code' : 'Codex'} está instalado neste PC: para usar ele, escolha {codex ? 'Claude' : 'ChatGPT'} em Qual IA usar.
         </p>
       )}
-      <div className="linha-campo">
-        <label htmlFor="modelo-ia">Modelo</label>
-        <select id="modelo-ia" className="seletor" style={{ width: 360 }} value={config.modeloIa} onChange={(e) => salvar({ modeloIa: e.target.value as Config['modeloIa'] })}>
-          <option value="opus">Opus: o mais capaz para conferir conta e ler letra à mão</option>
-          <option value="sonnet">Sonnet: mais rápido e gasta menos do limite</option>
-        </select>
-      </div>
+      {(nenhuma || (codex && !ia.exe)) && (
+        <p className="mudo" style={{ maxWidth: '68ch' }}>
+          Para usar o ChatGPT: abra o PowerShell, rode <code>irm https://chatgpt.com/codex/install.ps1 | iex</code> (o instalador oficial do Codex)
+          e depois <code>codex login</code>, entrando com a sua conta do ChatGPT. Feche e abra o app de novo.
+        </p>
+      )}
+      {naoLogado &&
+        (codex ? (
+          <p className="mudo" style={{ maxWidth: '68ch' }}>
+            O Codex precisa entrar uma vez: abra o terminal, rode <code>codex login</code>, entre com a sua conta do ChatGPT no navegador e clique em
+            Testar de novo.
+          </p>
+        ) : (
+          <p className="mudo" style={{ maxWidth: '68ch' }}>
+            O Claude Code do app desktop tem login próprio. O de linha de comando precisa entrar uma vez: abra o terminal, rode{' '}
+            <code>claude auth login</code>, entre com a sua conta no navegador e clique em Testar de novo.
+          </p>
+        ))}
+      {codex ? (
+        <p className="mudo" style={{ maxWidth: '68ch' }}>
+          O Codex usa o modelo padrão dele. Ele não lê PDF: o app tira o texto e manda junto, então desenhos e gráficos se perdem. Prova antiga
+          escaneada, mande como foto.
+        </p>
+      ) : (
+        <div className="linha-campo">
+          <label htmlFor="modelo-ia">Modelo</label>
+          <select id="modelo-ia" className="seletor" style={{ width: 360 }} value={config.modeloIa} onChange={(e) => salvar({ modeloIa: e.target.value as Config['modeloIa'] })}>
+            <option value="opus">Opus: o mais capaz para conferir conta e ler letra à mão</option>
+            <option value="sonnet">Sonnet: mais rápido e gasta menos do limite</option>
+          </select>
+        </div>
+      )}
       <p className="mudo">
         Neste mês: {ia.usosMes} {ia.usosMes === 1 ? 'uso' : 'usos'}
-        {ia.tokensMes > 0 ? `, uns ${Math.round(ia.tokensMes / 1000)} mil tokens` : ''}. Conta no mesmo limite que você usa no Claude.
+        {ia.tokensMes > 0 ? `, uns ${Math.round(ia.tokensMes / 1000)} mil tokens` : ''}. Conta no mesmo limite que você usa no{' '}
+        {codex ? 'ChatGPT' : 'Claude'}.
       </p>
     </section>
   )

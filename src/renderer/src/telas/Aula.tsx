@@ -81,19 +81,19 @@ export function Aula({ estado, alvo }: { estado: Estado; alvo: AlvoAula | null }
           </p>
         </div>
         {!nova && !montando && (
-          <button className="tecla tecla--ambar" onClick={() => setNova({ tarefaId: tarefaPadrao })} disabled={!estado.ia.claude}>
+          <button className="tecla tecla--ambar" onClick={() => setNova({ tarefaId: tarefaPadrao })} disabled={!estado.ia.exe}>
             <IconeMais />
             Nova aula
           </button>
         )}
       </div>
 
-      {!estado.ia.claude && (
+      {!estado.ia.exe && (
         <div className="estado-bloqueio">
           <Led aceso={false} cor="vermelho" />
           <div>
-            <strong>A aula precisa do Claude Code</strong>
-            <span>Não achei o Claude Code neste PC. Veja em Ajustes, na parte da IA.</span>
+            <strong>A aula precisa da IA</strong>
+            <span>Não achei o Claude Code nem o Codex neste PC. Veja em Ajustes, na parte da IA.</span>
           </div>
         </div>
       )}
@@ -332,7 +332,7 @@ function NovaAula({
           <button type="button" className="tecla tecla--pequena" onClick={cancelar}>
             Cancelar
           </button>
-          <button type="submit" className="tecla tecla--pequena tecla--ambar" disabled={!!trabalho || !estado.ia.claude || !tema.trim()}>
+          <button type="submit" className="tecla tecla--pequena tecla--ambar" disabled={!!trabalho || !estado.ia.exe || !tema.trim()}>
             Preparar a aula
           </button>
         </div>
@@ -575,7 +575,7 @@ function AulaAberta({ estado, id, voltar }: { estado: Estado; id: number; voltar
             {c.exercicios.length === 0 ? '' : feitos === 0 ? `${c.exercicios.length}, faça no papel` : `${feitos} de ${c.exercicios.length} feitos, ${certos} certos`}
           </span>
         </h2>
-        <button className="tecla tecla--pequena" disabled={!!trabalho || !estado.ia.claude} onClick={() => void window.api.maisExercicios(aula.id, '')}>
+        <button className="tecla tecla--pequena" disabled={!!trabalho || !estado.ia.exe} onClick={() => void window.api.maisExercicios(aula.id, '')}>
           <IconeMais tamanho={15} />
           Mais exercícios
         </button>
@@ -1077,7 +1077,7 @@ function Professor({ estado, aula, responder }: { estado: Estado; aula: TAula; r
               Cancelar
             </button>
           ) : (
-            <button type="submit" className="tecla tecla--pequena tecla--ambar" disabled={!!trabalho || !estado.ia.claude || (!texto.trim() && fotos.length === 0)}>
+            <button type="submit" className="tecla tecla--pequena tecla--ambar" disabled={!!trabalho || !estado.ia.exe || (!texto.trim() && fotos.length === 0)}>
               <IconeEnviar />
               Mandar
             </button>
@@ -1107,7 +1107,7 @@ function Professor({ estado, aula, responder }: { estado: Estado; aula: TAula; r
       {camera && (
         <Camera
           vagas={MAX_FOTOS - fotos.length}
-          podeMandar={!trabalho && !!estado.ia.claude}
+          podeMandar={!trabalho && !!estado.ia.exe}
           fechar={() => setCamera(false)}
           aoJuntar={(caminhos) => {
             setFotos(juntarFotos(caminhos))

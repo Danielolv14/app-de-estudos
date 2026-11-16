@@ -125,10 +125,14 @@ export type Config = {
   caminhoResumoVault: string
   miniTimer: boolean
   iniciarComWindows: boolean
-  /** Modelo que o Claude Code usa nas tarefas de IA ("opus" ou "sonnet": sempre a versão mais nova). */
+  /** Qual IA usar: o Claude Code (plano pago do Claude) ou o Codex (ChatGPT pago). "auto": o que estiver instalado, o Claude primeiro. */
+  provedorIa: EscolhaIa
+  /** Modelo que o Claude Code usa nas tarefas de IA ("opus" ou "sonnet": sempre a versão mais nova). O Codex usa o padrão dele. */
   modeloIa: ModeloIa
   /** Caminho do claude.exe escolhido à mão. Vazio: o app procura sozinho. */
   caminhoClaude: string
+  /** Caminho do codex.exe escolhido à mão. Vazio: o app procura sozinho. */
+  caminhoCodex: string
   /** Que matéria entra em cada dia da semana, e por quanto tempo. A IA monta e replaneja o plano dentro dela. */
   semanaPadrao: BlocoSemana[]
   /** Endereço do Canvas da faculdade (a API responde nele). O token fica fora da configuração, criptografado. */
@@ -136,6 +140,9 @@ export type Config = {
 }
 
 export type ModeloIa = 'opus' | 'sonnet'
+/** Por onde a IA roda: o Claude Code ou o Codex, cada um com o login da própria pessoa. */
+export type ProvedorIa = 'claude' | 'codex'
+export type EscolhaIa = 'auto' | ProvedorIa
 
 export type BlocoSemana = {
   /** 0 = domingo ... 6 = sábado. */
@@ -373,7 +380,7 @@ export type RevisaoCanvas = { criadaEm: number; cursos: CursoNaRevisao[]; itens:
 
 export type ArquivoCanvas = { id: number; cursoId: number; nome: string; tamanho: number; modulo: string }
 
-// ---------- IA (pelo Claude Code do PC) ----------
+// ---------- IA (pelo Claude Code ou pelo Codex do PC) ----------
 
 export type TipoTrabalhoIa =
   | 'teste'
@@ -397,8 +404,12 @@ export type TrabalhoIa = {
 }
 
 export type EstadoIa = {
-  /** Caminho do claude.exe encontrado, ou nulo. */
-  claude: string | null
+  /** A IA em uso (a escolhida em Ajustes, ou a que estiver instalada no automático). */
+  provedor: ProvedorIa
+  /** Caminho do programa da IA em uso, ou nulo se não estiver instalado: sem ele, os botões de IA ficam desligados. */
+  exe: string | null
+  /** O que foi encontrado neste PC. */
+  encontrados: Record<ProvedorIa, string | null>
   trabalho: TrabalhoIa | null
   /** Resultado da última tarefa de IA (some da tela quando outra começa). */
   ultimo: { tipo: TipoTrabalhoIa; ok: boolean; mensagem: string; quando: number } | null

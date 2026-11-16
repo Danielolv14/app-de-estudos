@@ -11,6 +11,7 @@ import type {
   PedidoReplanejar,
   PedidoSimulado,
   PerguntaAula,
+  ProvedorIa,
   ResultadoEncerrar,
   RevisaoCanvas,
   SessaoAtiva,
@@ -62,11 +63,12 @@ export type Api = {
   escolherVault(): Promise<string | null>
   abrirPrincipal(): Promise<void>
 
-  // IA (pelo Claude Code)
+  // IA (pelo Claude Code ou pelo Codex)
   testarIa(): Promise<Resultado>
   cancelarIa(): Promise<void>
   limparIa(): Promise<void>
-  escolherClaude(): Promise<string | null>
+  /** Escolhe à mão o claude.exe ou o codex.exe. */
+  escolherProgramaIa(provedor: ProvedorIa): Promise<string | null>
 
   // Simulados
   escolherModelo(): Promise<string | null>

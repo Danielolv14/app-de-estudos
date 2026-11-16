@@ -46,7 +46,7 @@ export function Calendario({ estado }: { estado: Estado }) {
               {estado.canvas.sincronizando ? 'Buscando no Canvas...' : 'Atualizar do Canvas'}
             </button>
           )}
-          <button className="tecla" onClick={() => setImportando(true)} disabled={!!estado.ia.trabalho || !estado.ia.claude}>
+          <button className="tecla" onClick={() => setImportando(true)} disabled={!!estado.ia.trabalho || !estado.ia.exe}>
             {estado.ia.trabalho?.tipo === 'ler-plano' ? 'Lendo o plano...' : 'Importar plano de ensino'}
           </button>
           <button className="tecla tecla--ambar" onClick={() => setEditando({ data: hoje })}>

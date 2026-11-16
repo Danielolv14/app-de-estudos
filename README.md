@@ -12,7 +12,7 @@ e uma IA que dá aula, monta simulado e corrige a resolução pela foto da folha
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-sql.js-003B57?logo=sqlite&logoColor=white)
-![Vitest](https://img.shields.io/badge/testes-160%20passando-6E9F18?logo=vitest&logoColor=white)
+![Vitest](https://img.shields.io/badge/testes-184%20passando-6E9F18?logo=vitest&logoColor=white)
 ![Windows](https://img.shields.io/badge/Windows-desktop-0078D4?logo=windows&logoColor=white)
 
 </div>
@@ -117,10 +117,12 @@ flowchart LR
 - **Abas já abertas:** o `hosts` não derruba conexões abertas, então o app reinicia o Brave (e o Chrome) restaurando
   as abas. Enquanto bloqueia, o serviço desliga a janela com Tor e o DNS seguro, que furariam o `hosts`.
 
-### IA pelo Claude Code, sem chave de API
+### IA pelo Claude Code ou pelo ChatGPT, sem chave de API
 
-Em vez de uma chave de API, o app chama o **Claude Code instalado no PC** (`claude -p`), usando a assinatura de quem
-está logado. Cada tarefa roda numa pasta própria e em modo restrito.
+Em vez de uma chave de API, o app chama a IA **instalada no PC**, com a assinatura de quem está logado: o
+**Claude Code** (`claude -p`, plano pago do Claude) ou o **Codex** da OpenAI (`codex exec`, ChatGPT pago). Em
+**Ajustes > IA** dá para escolher; no automático, vale o Claude Code se estiver instalado, senão o Codex. Cada tarefa
+roda numa pasta própria e em modo restrito.
 
 ```mermaid
 flowchart LR
@@ -133,6 +135,11 @@ flowchart LR
 
 - A IA **só lê** a pasta da tarefa: sem comandos, sem MCP, sem editar arquivos. O app tira do ambiente as variáveis
   `CLAUDE*` e `ANTHROPIC*` (uma chave esquecida faria a chamada ser cobrada na API).
+- **Codex** (`src/main/codex.ts`): `codex exec` com `-s read-only`, `--ignore-user-config`, `--ephemeral` e
+  `--output-schema`, o pedido pela entrada padrão e as fotos por `-i`. O app confere o `codex login status` antes (sem
+  login, o exec fica tentando de novo) e tira `OPENAI_*` do ambiente. Como o Codex não lê PDF, `src/main/anexos.ts`
+  tira o texto com o pdf.js (`unpdf`) e manda junto do pedido; num PDF grande demais (um livro inteiro), vão só as
+  páginas que mais falam do tema, e o texto completo fica num `.txt` ao lado para consulta.
 - A resposta vem num **JSON com schema** e passa por `src/shared/respostas-ia.ts`, que descarta o que não dá para
   aplicar (tarefa que não existe, data no passado, nota maior que o valor da questão).
 - **Nada entra sem revisão:** o plano de ensino lido e o replanejamento aparecem com o antes e depois para aprovar.
@@ -146,7 +153,7 @@ flowchart LR
 | Sessão salva como "acumulado até o marco + trecho desde o marco", com batimento de 30 s | Se o PC desligar, a sessão volta pausada contando só até o último sinal. Se o PC dormir, esse tempo não conta. |
 | Regras puras em `src/shared` | Timer, meta, trava, notas e validação da IA são testados sem Electron. |
 | Token do Canvas com `safeStorage` (DPAPI) | O token fica criptografado e só vai para a origem do Canvas: links de paginação ou download de outro servidor não levam o cabeçalho. |
-| IA testada com um "claude" falso | Os testes rodam um script do Node no lugar do Claude Code, sem gastar nada. |
+| IA testada com um "claude" e um "codex" falsos | Os testes rodam um script do Node no lugar do Claude Code e do Codex, sem gastar nada. |
 | Serviço testado de verdade | Os testes rodam o `.ps1` do serviço contra um `hosts` falso. |
 | Cores em tokens CSS | A paleta inteira muda num bloco só do `estilos.css`. Fontes Geist e Geist Mono. |
 
@@ -192,6 +199,9 @@ O app lê o Canvas (`https://pucminas.instructure.com`, pela API REST v1) com um
   (JPG, PNG ou WEBP). A nota e os pontos fracos vão para o check-in e para o resumo do vault.
 - **Login do Claude Code:** o Claude Code de linha de comando tem login próprio. Uma vez só, rode `claude auth login`
   num terminal e depois clique em **Ajustes > Testar**. O modelo padrão é o Opus, com o Sonnet como opção.
+- **Codex (ChatGPT):** instale pelo instalador oficial (`irm https://chatgpt.com/codex/install.ps1 | iex` no
+  PowerShell) ou `npm install -g @openai/codex`, rode `codex login` uma vez com a conta do ChatGPT e clique em
+  **Ajustes > Testar**. O Codex usa o modelo padrão dele.
 
 #### Serviço de bloqueio
 
@@ -210,8 +220,8 @@ O app lê o Canvas (`https://pucminas.instructure.com`, pela API REST v1) com um
 - **Electron 45** + **electron-vite 6** + **React 19** + **TypeScript**
 - **SQLite** via **sql.js**, dados em `%APPDATA%\App de Estudos`
 - **PowerShell** para o serviço de bloqueio e o vigia de apps
-- **Claude Code** (`claude -p`) para a IA
-- **Vitest** (111 testes) e **electron-builder** (instalador NSIS)
+- **Claude Code** (`claude -p`) ou **Codex** (`codex exec`) para a IA, e **unpdf** (pdf.js) para o texto dos PDFs
+- **Vitest** (184 testes) e **electron-builder** (instalador NSIS)
 
 ## Rodar
 
@@ -315,6 +325,7 @@ versão, o Windows, a situação de cada parte em números e os últimos erros e
 | 1.6.1 | 11/11/2026 | Aula: barra dos exercícios presa no topo do chat e "Voltar ao chat" depois de ver a questão |
 | 1.7 | 12/11/2026 | Replanejar com o meu pedido (o que sei da prova, o que tirar) e "Pedir ajuste" na proposta antes de aprovar |
 | 1.8 | 15/11/2026 | Pronto para outras pessoas testarem: começa vazio com uma configuração guiada, nada ligado sozinho, Edge e Chrome no bloqueio e o desinstalador tira o bloqueio |
+| 1.9 | 15/11/2026 | IA também pelo ChatGPT (Codex), para quem não tem Claude: escolha em Ajustes > IA, com o texto dos PDFs mandado junto |
 
 ## Limites conhecidos
 

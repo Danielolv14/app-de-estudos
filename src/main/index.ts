@@ -28,6 +28,7 @@ import type {
   PedidoReplanejar,
   PedidoSimulado,
   PerguntaAula,
+  ProvedorIa,
   RevisaoCanvas,
   SituacaoExercicio,
   StatusBloqueio
@@ -538,18 +539,19 @@ function registrarIpc(): void {
   })
   h('janela:principal', () => mostrarPrincipal())
 
-  // ---------- IA (pelo Claude Code) ----------
+  // ---------- IA (pelo Claude Code ou pelo Codex) ----------
   h('ia:testar', () => assistente.testar())
   h('ia:cancelar', () => assistente.cancelar())
   h('ia:limpar', () => assistente.limparUltimo())
-  h('ia:escolherClaude', async () => {
+  h('ia:escolherPrograma', async (provedor: ProvedorIa) => {
+    const codex = provedor === 'codex'
     const r = await dialog.showOpenDialog(principal!, {
-      title: 'Onde está o claude.exe',
+      title: codex ? 'Onde está o codex.exe' : 'Onde está o claude.exe',
       properties: ['openFile'],
-      filters: [{ name: 'Claude Code', extensions: ['exe'] }]
+      filters: [{ name: codex ? 'Codex' : 'Claude Code', extensions: ['exe'] }]
     })
     if (r.canceled || !r.filePaths[0]) return null
-    salvarConfig({ ...repo.config(), caminhoClaude: r.filePaths[0] })
+    salvarConfig({ ...repo.config(), ...(codex ? { caminhoCodex: r.filePaths[0] } : { caminhoClaude: r.filePaths[0] }) })
     return r.filePaths[0]
   })
 
@@ -1059,6 +1061,19 @@ async function capturar(pasta: string): Promise<void> {
   await js("[...document.querySelectorAll('.secao h2')].find((h) => h.textContent === 'Bloqueio agendado')?.closest('.secao')?.scrollIntoView({ block: 'center' })")
   await esperar(400)
   writeFileSync(join(pasta, 'ajustes-agenda.png'), await foto(w.webContents))
+  // A IA: a escolhida e o Codex (o ChatGPT), para ver os dois textos.
+  const irParaIa = "[...document.querySelectorAll('.secao h2')].find((h) => h.textContent === 'IA')?.closest('.secao')?.scrollIntoView({ block: 'start' })"
+  const provedorAntes = repo.config().provedorIa
+  await js(irParaIa)
+  await esperar(400)
+  writeFileSync(join(pasta, 'ajustes-ia.png'), await foto(w.webContents))
+  salvarConfig({ ...repo.config(), provedorIa: 'codex' })
+  await esperar(500)
+  await js(irParaIa)
+  await esperar(300)
+  writeFileSync(join(pasta, 'ajustes-ia-codex.png'), await foto(w.webContents))
+  salvarConfig({ ...repo.config(), provedorIa: provedorAntes })
+  await esperar(300)
   // Meio (IA e semana padrão) e parte de baixo dos Ajustes.
   await js("(() => { const c = document.querySelector('.conteudo'); c.scrollTop = (c.scrollHeight - c.clientHeight) * 0.5 })()")
   await esperar(400)

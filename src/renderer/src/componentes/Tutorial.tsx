@@ -62,14 +62,14 @@ function textoDoPasso(id: IdPasso, e: Estado): Texto {
       }
     case 'plano': {
       const nota = 'A soma das tarefas do dia vira a meta do dia. É ela que libera os sites no fim da sessão.'
-      if (!e.ia.claude)
+      if (!e.ia.exe)
         return {
           instrucoes: [
             'Clique em Nova tarefa (piscando).',
             'Escolha o dia, a matéria, o que fazer (por exemplo, Lista 3, exercícios 1 a 10) e quanto tempo leva.',
             'Salve. Monte assim os próximos dias.'
           ],
-          nota: `${nota} Com o Claude Code instalado (veja em Ajustes, na parte da IA), a IA monta o plano inteiro pelas provas.`,
+          nota: `${nota} Com a IA ligada (o Claude Code ou o Codex, do ChatGPT; veja em Ajustes, na parte da IA), ela monta o plano inteiro pelas provas.`,
           espera: 'Esperando você criar a primeira tarefa.',
           feito: 'Tarefa criada. A meta de cada dia aparece no Plano.'
         }
@@ -153,7 +153,7 @@ function BoasVindas({ ir }: { ir: (p: number | null) => void }) {
     [<IconeFoco key="f" />, 'Timer que conta para cima', 'ligado a uma tarefa do plano. A soma das tarefas do dia vira a meta do dia.'],
     [<IconeCadeado key="c" />, 'Bloqueio durante a sessão.', 'Instagram, WhatsApp Web e jogos não abrem. Para parar antes da meta, você digita uma frase.'],
     [<IconeNotas key="n" />, 'Provas à vista.', 'Contagem regressiva no topo e a conta de quanto falta para passar em cada matéria.'],
-    [<IconeAula key="a" />, 'IA opcional.', 'Monta o plano pelas provas, dá aula e faz simulado com correção pela foto da folha. Precisa do Claude Code e de uma conta paga do Claude.']
+    [<IconeAula key="a" />, 'IA opcional.', 'Monta o plano pelas provas, dá aula e faz simulado com correção pela foto da folha. Precisa de um plano pago do Claude ou do ChatGPT.']
   ]
   return (
     <div className="fundo-modal">
@@ -354,8 +354,8 @@ function Pronto({ terminar }: { terminar: () => void }) {
           ))}
         </ul>
         <p className="tutorial-entrada__lede tutorial-entrada__lede--pequena">
-          Montar o plano, a Aula e o Simulado usam a IA: precisam do Claude Code instalado e de uma conta paga do Claude (veja em Ajustes, na
-          parte da IA). O resto funciona sem ela.
+          Montar o plano, a Aula e o Simulado usam a IA: o Claude Code (com plano pago do Claude) ou o Codex (com o ChatGPT pago), instalado
+          no PC. Veja em Ajustes, na parte da IA. O resto funciona sem ela.
         </p>
         <div className="tutorial-entrada__fim">
           <span className="mudo">Para ver este passo a passo de novo: Ajustes, no fim da tela.</span>

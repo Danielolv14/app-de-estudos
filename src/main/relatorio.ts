@@ -75,7 +75,7 @@ export function montarRelatorio(d: DadosRelatorio): string {
     `- Canvas: conectado ${sim(e.canvas.conectado)}, sincronizando ${sim(e.canvas.sincronizando)}, última sincronia ${e.canvas.ultimaSync ? quando(e.canvas.ultimaSync) : 'nunca'}, cursos ${e.canvas.cursos.length}, revisão esperando ${sim(!!e.revisaoCanvas)}${e.canvas.erro ? `, erro: ${e.canvas.erro}` : ''}`,
     `- Bloqueio: instalado ${sim(e.bloqueio.instalado)}, serviço respondendo ${sim(e.bloqueio.vivo)}, sites bloqueados agora ${sim(e.bloqueio.bloqueado)}, precisa reinstalar ${sim(e.bloqueio.desatualizado)}${e.bloqueio.erro ? `, erro: ${e.bloqueio.erro}` : ''}`,
     `- Bloqueio agendado: ${agendados} ${agendados === 1 ? 'dia' : 'dias'}${e.agendado.ligado ? ', ligado agora' : ''}; lembretes: ${lembretes} ${lembretes === 1 ? 'dia' : 'dias'}; abrir com o Windows: ${sim(e.config.iniciarComWindows)}`,
-    `- IA: Claude Code encontrado ${sim(!!e.ia.claude)}, trabalhando ${e.ia.trabalho ? `sim (${e.ia.trabalho.tipo})` : 'não'}, proposta de plano esperando ${sim(!!e.propostaPlano)}${e.ia.ultimo && !e.ia.ultimo.ok ? `, última falha: ${e.ia.ultimo.mensagem}` : ''}`,
+    `- IA: ${e.ia.provedor === 'codex' ? 'Codex' : 'Claude Code'} (escolha: ${e.config.provedorIa}) encontrado ${sim(!!e.ia.exe)}, trabalhando ${e.ia.trabalho ? `sim (${e.ia.trabalho.tipo})` : 'não'}, proposta de plano esperando ${sim(!!e.propostaPlano)}${e.ia.ultimo && !e.ia.ultimo.ok ? `, última falha: ${e.ia.ultimo.mensagem}` : ''}`,
     `- Atualização: ${at.situacao}${at.versao ? ` (${at.versao})` : ''}${at.erro ? `, erro: ${at.erro}` : ''}`,
     '',
     'Últimos avisos na tela:',

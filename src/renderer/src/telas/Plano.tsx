@@ -76,7 +76,7 @@ export function Plano({ estado }: { estado: Estado }) {
           <BotaoReplanejar estado={estado} />
           <button
             className="tecla tecla--ambar"
-            data-tutorial={estado.ia.claude ? undefined : 'planejar'}
+            data-tutorial={estado.ia.exe ? undefined : 'planejar'}
             onClick={() => setEditando({ data: hoje })}
           >
             <IconeMais />

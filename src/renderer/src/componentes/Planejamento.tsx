@@ -30,9 +30,9 @@ export function BotaoReplanejar({ estado }: { estado: Estado }) {
     <>
       <button
         className="tecla"
-        data-tutorial={estado.ia.claude && !estado.propostaPlano && !ocupado ? 'planejar' : undefined}
-        disabled={ocupado || !estado.ia.claude || !!estado.propostaPlano}
-        title={!estado.ia.claude ? 'Precisa do Claude Code (veja em Ajustes)' : estado.propostaPlano ? 'Aplique ou descarte a proposta que está na tela, ou peça um ajuste nela' : undefined}
+        data-tutorial={estado.ia.exe && !estado.propostaPlano && !ocupado ? 'planejar' : undefined}
+        disabled={ocupado || !estado.ia.exe || !!estado.propostaPlano}
+        title={!estado.ia.exe ? 'Precisa da IA: o Claude Code ou o Codex (veja em Ajustes)' : estado.propostaPlano ? 'Aplique ou descarte a proposta que está na tela, ou peça um ajuste nela' : undefined}
         onClick={() => setAberto(true)}
       >
         {estado.ia.trabalho?.tipo === 'replanejar' ? 'Replanejando...' : montar ? 'Montar o plano com a IA' : 'Replanejar com a IA'}
@@ -45,7 +45,7 @@ export function BotaoReplanejar({ estado }: { estado: Estado }) {
 /** Antes de chamar a IA, o Daniel diz (se quiser) como quer o plano. A IA leva minutos: a janela fecha e a proposta aparece no Plano. */
 function PedidoReplanejamento({ estado, montar, aoFechar }: { estado: Estado; montar: boolean; aoFechar: () => void }) {
   const [texto, setTexto] = useState('')
-  const pode = !estado.ia.trabalho && !!estado.ia.claude
+  const pode = !estado.ia.trabalho && !!estado.ia.exe
   function enviar() {
     if (!pode) return
     void window.api.replanejar({ texto, ajustar: false })
@@ -152,7 +152,7 @@ export function PropostaPlano({ estado }: { estado: Estado }) {
   // Texto do ajuste pedido na proposta (nulo: campo fechado). A proposta nova chega com outra chave e o painel recomeça.
   const [ajuste, setAjuste] = useState<string | null>(null)
   const refazendo = estado.ia.trabalho?.tipo === 'replanejar'
-  const podeIa = !estado.ia.trabalho && !!estado.ia.claude
+  const podeIa = !estado.ia.trabalho && !!estado.ia.exe
   const alternar = (id: number) => {
     const n = new Set(marcadas)
     if (n.has(id)) n.delete(id)
@@ -334,7 +334,7 @@ export function ImportarPlano({ estado, aoFechar }: { estado: Estado; aoFechar: 
           <button type="button" className="tecla tecla--pequena" onClick={aoFechar}>
             Cancelar
           </button>
-          <button type="submit" className="tecla tecla--pequena tecla--ambar" disabled={!arquivo || !!estado.ia.trabalho || !estado.ia.claude}>
+          <button type="submit" className="tecla tecla--pequena tecla--ambar" disabled={!arquivo || !!estado.ia.trabalho || !estado.ia.exe}>
             Ler com a IA
           </button>
         </div>

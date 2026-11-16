@@ -7,33 +7,39 @@ import { describe, expect, it } from 'vitest'
 import { Banco } from '../src/main/banco'
 import { Repositorio } from '../src/main/repositorio'
 import { prepararDados } from '../src/main/seed'
-import { Assistente } from '../src/main/assistente'
-import type { ChamadaClaude, RespostaClaude } from '../src/main/claude'
+import { Assistente, type ChamadaIa, type OpcoesAssistente } from '../src/main/assistente'
+import type { RespostaClaude } from '../src/main/claude'
+import type { ProvedorIa } from '../src/shared/tipos'
 
 const wasm = createRequire(import.meta.url).resolve('sql.js/dist/sql-wasm.wasm')
 const AGORA = new Date(2026, 10, 10, 14, 0).getTime()
 const NL = String.fromCharCode(10)
 
-type Fila = (c: ChamadaClaude) => RespostaClaude | Promise<RespostaClaude>
+type Fila = (c: ChamadaIa) => RespostaClaude | Promise<RespostaClaude>
 const ok = (dados: unknown): RespostaClaude => ({ ok: true, dados, segundos: 3, tokensEntrada: 1000, tokensSaida: 200 })
 
-async function montar(respostas: Fila[] = [], exe: string | null = 'claude.exe') {
+async function montar(
+  respostas: Fila[] = [],
+  exe: string | null | ((p: ProvedorIa) => string | null) = 'claude.exe',
+  extra: Partial<OpcoesAssistente> = {}
+) {
   const repo = new Repositorio(await Banco.abrir(null, wasm))
   prepararDados(repo, true)
   const pastaDados = mkdtempSync(join(tmpdir(), 'assistente-'))
-  const chamadas: ChamadaClaude[] = []
+  const chamadas: ChamadaIa[] = []
   let mudancas = 0
   const ia = new Assistente(repo, {
     pastaDados,
     agora: () => AGORA,
     mudou: () => mudancas++,
-    acharExe: () => exe,
+    acharExe: (p) => (typeof exe === 'function' ? exe(p) : exe),
     rodar: async (c) => {
       chamadas.push(c)
       const r = respostas.shift()
       if (!r) throw new Error('chamada a mais')
       return r(c)
-    }
+    },
+    ...extra
   })
   return { repo, ia, chamadas, pastaDados, mudancas: () => mudancas }
 }
@@ -52,7 +58,7 @@ describe('assistente de IA', () => {
     expect(chamadas[0]).toMatchObject({ exe: 'claude.exe', modelo: 'opus', esforco: 'low', limiteMs: 120_000 })
     expect(chamadas[0].pasta).toMatch(/[\\/]ia[\\/]teste$/)
     expect(repo.usoIaDesde(0)).toEqual({ usos: 1, tokens: 1200 })
-    expect(ia.estado()).toMatchObject({ claude: 'claude.exe', trabalho: null, ultimo: { tipo: 'teste', ok: true }, usosMes: 1 })
+    expect(ia.estado()).toMatchObject({ provedor: 'claude', exe: 'claude.exe', trabalho: null, ultimo: { tipo: 'teste', ok: true }, usosMes: 1 })
     expect(mudancas()).toBeGreaterThan(1)
   })
 
@@ -191,7 +197,7 @@ describe('assistente de IA', () => {
     const calc = repo.materias()[0]
 
     const r = await ia.lerPlanoEnsino(pdf, calc.id)
-    expect(r.ok).toBe(true)
+    expect(r).toMatchObject({ ok: true })
     expect(readdirSync(chamadas[0].pasta)).toEqual(['plano.pdf'])
     expect(chamadas[0].pedido).toContain(join(chamadas[0].pasta, 'plano.pdf'))
     expect(repo.leituraPlano()).toMatchObject({ arquivo: 'Plano de ensino.pdf', materiaId: calc.id, materia: calc.nome, lidaEm: AGORA })
@@ -303,3 +309,80 @@ describe('assistente de IA', () => {
     expect(s.tarefasPendentes.some((t) => t.atrasada)).toBe(true)
   })
 })
+
+describe('IA pelo Codex (ChatGPT)', () => {
+  const soCodex = (p: ProvedorIa) => (p === 'codex' ? 'codex.exe' : null)
+
+  it('no automático usa o Claude Code se tiver, senão o Codex; a escolha em Ajustes vale mais', async () => {
+    const dois = await montar([], (p) => `${p}.exe`)
+    expect(dois.ia.estado()).toMatchObject({ provedor: 'claude', exe: 'claude.exe', encontrados: { claude: 'claude.exe', codex: 'codex.exe' } })
+    dois.repo.salvarConfig({ ...dois.repo.config(), provedorIa: 'codex' })
+    expect(dois.ia.estado()).toMatchObject({ provedor: 'codex', exe: 'codex.exe' })
+
+    const so = await montar([], soCodex)
+    expect(so.ia.estado()).toMatchObject({ provedor: 'codex', exe: 'codex.exe' })
+    so.repo.salvarConfig({ ...so.repo.config(), provedorIa: 'claude' })
+    expect(so.ia.estado()).toMatchObject({ provedor: 'claude', exe: null })
+    expect(await so.ia.testar()).toMatchObject({ ok: false, mensagem: expect.stringContaining('Não achei o Claude Code') })
+
+    const nenhum = await montar([], null)
+    nenhum.repo.salvarConfig({ ...nenhum.repo.config(), provedorIa: 'codex' })
+    expect(await nenhum.ia.testar()).toMatchObject({ ok: false, mensagem: expect.stringContaining('Não achei o Codex') })
+  })
+
+  it('testa a conexão pelo Codex e registra o uso com o modelo "codex"', async () => {
+    const { repo, ia, chamadas } = await montar([() => ok({ ok: true })], soCodex)
+    expect(await ia.testar()).toEqual({ ok: true, mensagem: 'O Codex está funcionando com a sua conta do ChatGPT.' })
+    expect(chamadas[0]).toMatchObject({ provedor: 'codex', exe: 'codex.exe', modelo: 'codex', esforco: 'low', imagens: [] })
+    expect(repo.banco.um('SELECT modelo FROM ia_usos')?.modelo).toBe('codex')
+  })
+
+  it('corrige o simulado mandando as fotos anexadas, na ordem', async () => {
+    const correcao = { questoes: [], resumo: 'ok', pontosFracos: [], sugestoes: [], avisos: '' }
+    const { repo, ia, chamadas } = await montar([() => ok({ titulo: 'S', instrucoes: '', questoes: [{ numero: 1, enunciado: 'Derive x²', pontos: 10, conteudo: 'derivadas', resolucao: '2x', resposta: '2x' }] }), () => ok(correcao)], soCodex)
+    await ia.gerarSimulado({ materiaId: repo.materias()[0].id, eventoId: null, conteudos: 'derivadas', duracaoMin: 60, modelo: null, observacoes: '' })
+    const s = repo.simulados()[0]
+    const origem = mkdtempSync(join(tmpdir(), 'fotos-'))
+    ia.adicionarFotos(s.id, [arquivo(origem, 'a.jpg'), arquivo(origem, 'b.png')])
+    await ia.corrigirSimulado(s.id)
+    const c = chamadas[1]
+    expect(c.imagens.map((f) => f.split(/[\\/]/).pop())).toEqual(['foto-1.jpg', 'foto-2.png'])
+    expect(c.pedido).toContain('As fotos vão anexadas a esta mensagem, nesta ordem: "foto-1.jpg", "foto-2.png".')
+    expect(c.pedido).toContain('Não rode outros comandos')
+  })
+
+  it('lê o plano de ensino mandando o texto do PDF junto do pedido', async () => {
+    const leitura = { materia: 'Cálculo 2', avaliacoes: [{ titulo: 'P1', tipo: 'prova', data: '2027-04-10', pontos: 30, conteudo: 'limites' }], aulas: [], bibliografia: [], observacoes: '' }
+    const lidos: string[] = []
+    const { ia, chamadas, pastaDados } = await montar([() => ok(leitura)], soCodex, {
+      lerPdf: async (f) => {
+        lidos.push(f)
+        return ['Plano de ensino de Cálculo 2', 'Prova 1: 10/09, vale 30 pontos. Derivadas.']
+      }
+    })
+    const origem = mkdtempSync(join(tmpdir(), 'plano-'))
+    const r = await ia.lerPlanoEnsino(arquivo(origem, 'plano.pdf'), null)
+    expect(r).toMatchObject({ ok: true })
+    expect(lidos).toHaveLength(1)
+    expect(chamadas[0].imagens).toEqual([])
+    expect(chamadas[0].pedido).toContain('=== Arquivo "plano.pdf" (2 páginas;')
+    expect(chamadas[0].pedido).toContain('--- página 2 ---' + NL + 'Prova 1: 10/09, vale 30 pontos. Derivadas.')
+    // O texto fica guardado ao lado do PDF.
+    expect(readdirSync(join(pastaDados, 'ia', 'plano-de-ensino'))).toEqual(expect.arrayContaining(['plano.pdf', 'plano.pdf.txt']))
+  })
+
+  it('com o Claude Code, o pedido vai como sempre: sem texto do PDF e sem anexos', async () => {
+    const leitura = { materia: 'Cálculo 2', avaliacoes: [{ titulo: 'P1', tipo: 'prova', data: '2027-04-10', pontos: 30, conteudo: 'limites' }], aulas: [], bibliografia: [], observacoes: '' }
+    const { ia, chamadas } = await montar([() => ok(leitura)], 'claude.exe', {
+      lerPdf: async () => {
+        throw new Error('não devia ler')
+      }
+    })
+    const origem = mkdtempSync(join(tmpdir(), 'plano-'))
+    await ia.lerPlanoEnsino(arquivo(origem, 'plano.pdf'), null)
+    expect(chamadas[0]).toMatchObject({ provedor: 'claude', imagens: [] })
+    expect(chamadas[0].pedido).toContain('com a ferramenta Read')
+    expect(chamadas[0].pedido).not.toContain('Como ler os arquivos deste pedido')
+  })
+})
+

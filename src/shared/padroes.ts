@@ -51,8 +51,10 @@ export const CONFIG_PADRAO: Config = {
   caminhoResumoVault: '',
   miniTimer: true,
   iniciarComWindows: true,
+  provedorIa: 'auto',
   modeloIa: 'opus',
   caminhoClaude: '',
+  caminhoCodex: '',
   semanaPadrao: [],
   canvasUrl: CANVAS_PADRAO
 }

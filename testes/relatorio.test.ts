@@ -98,7 +98,7 @@ function dados(p: Partial<DadosRelatorio> = {}): DadosRelatorio {
       config: configPrimeiroUso(CONFIG_PADRAO),
       bloqueio: { instalado: true, vivo: false, bloqueado: false, desatualizado: false, erro: 'O serviço não respondeu.' },
       agendado: { noHorario: false, ligado: false, inicio: null, fim: null },
-      ia: { claude: null, trabalho: null, ultimo: null, usosMes: 0, tokensMes: 0 },
+      ia: { provedor: 'claude', exe: null, encontrados: { claude: null, codex: null }, trabalho: null, ultimo: null, usosMes: 0, tokensMes: 0 },
       canvas: {
         url: 'https://pucminas.instructure.com',
         conectado: true,
@@ -131,7 +131,7 @@ describe('relatório', () => {
     expect(r).toContain('Canvas: conectado sim')
     expect(r).toContain('erro: O Canvas recusou o token.')
     expect(r).toContain('serviço respondendo não')
-    expect(r).toContain('Claude Code encontrado não')
+    expect(r).toContain('IA: Claude Code (escolha: auto) encontrado não')
     expect(r).toContain('Atualização: em-dia')
     expect(r).toContain('Canvas: 3 matérias novas.')
     expect(r).toContain('[canal canvas:conectar] Error: 401')

@@ -49,19 +49,19 @@ export function Simulado({ estado }: { estado: Estado }) {
           <p>A IA monta uma prova no estilo da avaliação. Você resolve no papel, com o tempo contando, e ela corrige pelas fotos.</p>
         </div>
         {!criando && (
-          <button className="tecla tecla--ambar" onClick={() => setCriando(true)} disabled={!estado.ia.claude}>
+          <button className="tecla tecla--ambar" onClick={() => setCriando(true)} disabled={!estado.ia.exe}>
             <IconeMais />
             Novo simulado
           </button>
         )}
       </div>
 
-      {!estado.ia.claude && (
+      {!estado.ia.exe && (
         <div className="estado-bloqueio">
           <Led aceso={false} cor="vermelho" />
           <div>
-            <strong>O simulado precisa do Claude Code</strong>
-            <span>Não achei o Claude Code neste PC. Veja em Ajustes, na parte da IA.</span>
+            <strong>O simulado precisa da IA</strong>
+            <span>Não achei o Claude Code nem o Codex neste PC. Veja em Ajustes, na parte da IA.</span>
           </div>
         </div>
       )}
@@ -275,7 +275,7 @@ function NovoSimulado({ estado, cancelar, aoGerar }: { estado: Estado; cancelar:
           <button type="button" className="tecla tecla--pequena" onClick={cancelar}>
             Cancelar
           </button>
-          <button type="submit" className="tecla tecla--pequena tecla--ambar" disabled={!!trabalho || !estado.ia.claude}>
+          <button type="submit" className="tecla tecla--pequena tecla--ambar" disabled={!!trabalho || !estado.ia.exe}>
             Montar com a IA
           </button>
         </div>
@@ -588,7 +588,7 @@ function Fotos({ estado, s }: { estado: Estado; s: TSimulado }) {
         <div className="form__botoes">
           <button
             className={`tecla tecla--pequena ${s.correcao ? '' : 'tecla--ambar'}`}
-            disabled={s.fotos.length === 0 || !!trabalho || !estado.ia.claude}
+            disabled={s.fotos.length === 0 || !!trabalho || !estado.ia.exe}
             onClick={() => void corrigir()}
           >
             {s.correcao ? 'Corrigir de novo' : 'Corrigir com a IA'}

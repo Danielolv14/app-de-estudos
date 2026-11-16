@@ -60,7 +60,7 @@ const api: Api = {
   testarIa: chamar('ia:testar') as Api['testarIa'],
   cancelarIa: chamar('ia:cancelar') as Api['cancelarIa'],
   limparIa: chamar('ia:limpar') as Api['limparIa'],
-  escolherClaude: chamar('ia:escolherClaude') as Api['escolherClaude'],
+  escolherProgramaIa: chamar('ia:escolherPrograma') as Api['escolherProgramaIa'],
 
   escolherModelo: chamar('simulado:escolherModelo') as Api['escolherModelo'],
   gerarSimulado: chamar('simulado:gerar') as Api['gerarSimulado'],
