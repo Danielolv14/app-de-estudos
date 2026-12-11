@@ -1,5 +1,5 @@
 // Testa o serviço de bloqueio de verdade (o .ps1), mas apontando para um hosts falso numa pasta temporária.
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
@@ -35,7 +35,8 @@ function chaveExiste(chave: string): boolean {
   }
 }
 
-function rodar(): void {
+function rodar(agora?: string): void {
+  const extra = agora ? ['-Agora', agora] : []
   execFileSync('powershell.exe', [
     '-NoProfile',
     '-NonInteractive',
@@ -49,9 +50,13 @@ function rodar(): void {
     hosts,
     '-Politicas',
     politicas(),
-    '-UmaVez'
+    '-UmaVez',
+    ...extra
   ])
 }
+
+/** Liga a regra da semana só neste teste. Sem o arquivo, o serviço não bloqueia o Instagram por conta própria. */
+const ligarSemana = (): void => writeFileSync(join(pasta, 'instagram-semana.json'), '{"ligar":true}')
 
 const pedir = (pedido: object): void => writeFileSync(join(pasta, 'pedido.json'), JSON.stringify(pedido))
 const lerHosts = (): string => readFileSync(hosts, 'latin1')
@@ -173,6 +178,62 @@ describe('serviço de bloqueio (hosts)', () => {
     expect(chaveExiste('Google\\Chrome')).toBe(false)
     expect(chaveExiste('Microsoft\\Edge')).toBe(false)
     expect(status()).toMatchObject({ bloqueado: false, politicas: true })
+  })
+
+  it('com a semana ligada, o Instagram web fica bloqueado fora da sexta à tarde e do sábado', () => {
+    ligarSemana()
+    pedir({ bloquear: false, dominios: [], versao: 50 })
+
+    rodar('2026-11-22T00:00:00') // domingo, meia-noite
+    expect(lerHosts()).toContain('# >>> Instagram web: semana >>>')
+    expect(lerHosts()).toContain('0.0.0.0 www.instagram.com')
+    expect(lerHosts()).not.toContain('whatsapp')
+    // O bloco da semana não usa o marcador do app, então o app não acha que a sessão travou.
+    expect(status()).toMatchObject({ bloqueado: false, instagramWeb: true, politicas: true })
+    expect(valorReg('BraveSoftware\\Brave', 'DnsOverHttpsMode')).toBe('off')
+
+    rodar('2026-11-27T15:59:00') // sexta, ainda bloqueado
+    expect(status().instagramWeb).toBe(true)
+
+    rodar('2026-11-27T16:00:00') // sexta, 16:00 libera
+    expect(lerHosts()).toBe(ORIGINAL)
+    expect(status()).toMatchObject({ bloqueado: false, instagramWeb: false })
+    expect(valorReg('BraveSoftware\\Brave', 'DnsOverHttpsMode')).toBeNull()
+
+    rodar('2026-11-28T12:00:00') // sábado inteiro
+    expect(lerHosts()).toBe(ORIGINAL)
+
+    rodar('2026-11-29T00:00:00') // domingo seguinte, bloqueia de novo
+    expect(lerHosts()).toContain('0.0.0.0 instagram.com')
+    expect(status().instagramWeb).toBe(true)
+  })
+
+  it('com a semana ligada, o serviço continua no ciclo seguinte', async () => {
+    ligarSemana()
+    pedir({ bloquear: false, dominios: [], versao: 80 })
+    const child = spawn(
+      'powershell.exe',
+      [
+        '-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden', '-ExecutionPolicy', 'Bypass', '-File', SCRIPT,
+        '-Pasta', pasta, '-Hosts', hosts, '-Politicas', politicas(), '-Agora', '2026-11-22T19:00:00'
+      ],
+      { windowsHide: true }
+    )
+    try {
+      await new Promise((r) => setTimeout(r, 2500))
+      expect(child.exitCode).toBeNull()
+      expect(lerHosts()).toContain('# >>> Instagram web: semana >>>')
+    } finally {
+      child.kill()
+    }
+  })
+
+  it('sem o arquivo da semana, domingo não bloqueia o Instagram sozinho', () => {
+    pedir({ bloquear: false, dominios: [], versao: 60 })
+    rodar('2026-11-22T19:00:00')
+    expect(lerHosts()).toBe(ORIGINAL)
+    expect(status().instagramWeb).toBe(false)
+    expect(chaveExiste('BraveSoftware\\Brave')).toBe(false)
   })
 
   it('não apaga política que não é dele', () => {

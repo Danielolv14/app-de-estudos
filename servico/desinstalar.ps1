@@ -17,6 +17,8 @@ $servico = Join-Path $Destino 'servico-bloqueio.ps1'
 if (-not (Test-Path -LiteralPath $servico)) { $servico = Join-Path $PSScriptRoot 'servico-bloqueio.ps1' }
 if (Test-Path -LiteralPath $servico) {
   New-Item -ItemType Directory -Force -Path $Dados | Out-Null
+  # Sem este arquivo o servico tambem tira o bloqueio da semana do Instagram web.
+  Remove-Item -LiteralPath (Join-Path $Dados 'instagram-semana.json') -Force -ErrorAction SilentlyContinue
   [IO.File]::WriteAllText((Join-Path $Dados 'pedido.json'), '{"bloquear":false,"dominios":[],"versao":0}')
   & $servico -Pasta $Dados -UmaVez
 }

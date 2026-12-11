@@ -15,7 +15,7 @@ const PEDIDO = join(PASTA_DADOS, 'pedido.json')
 const STATUS = join(PASTA_DADOS, 'status.json')
 
 /** Versão do `servico-bloqueio.ps1` que este app espera (a variável `$VersaoServico` do script). */
-export const VERSAO_SERVICO = 4
+export const VERSAO_SERVICO = 5
 
 type StatusServico = { versao: number | null; bloqueado: boolean; vivoEm: number; erro: string | null; servico?: number }
 

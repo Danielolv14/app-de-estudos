@@ -25,11 +25,12 @@ param(
   [string]$Pasta = (Join-Path $env:ProgramData 'AppDeEstudos'),
   [string]$Hosts = (Join-Path $env:SystemRoot 'System32\drivers\etc\hosts'),
   [string]$Politicas = 'HKLM:\SOFTWARE\Policies',
+  [string]$Agora = '',
   [switch]$UmaVez
 )
 
 # Sobe quando o script muda. O app compara e pede para reinstalar se o instalado for mais velho.
-$VersaoServico = 4
+$VersaoServico = 5
 
 $Regras = @(
   @{ Chave = 'BraveSoftware\Brave'; Nome = 'TorDisabled'; Valor = 1; Tipo = 'DWord' },
@@ -43,9 +44,21 @@ $Latin1 = [Text.Encoding]::GetEncoding(28591)   # le e grava byte a byte, sem es
 $Utf8 = New-Object Text.UTF8Encoding $false
 $Inicio = '# >>> App de Estudos: bloqueio (gerado automaticamente) >>>'
 $Fim = '# <<< App de Estudos <<<'
+$InicioInstagram = '# >>> Instagram web: semana >>>'
+$FimInstagram = '# <<< Instagram web: semana <<<'
 $Padrao = '(?s)(\r?\n)*' + [regex]::Escape($Inicio) + '.*?' + [regex]::Escape($Fim) + '\r?\n?'
 $PedidoPath = Join-Path $Pasta 'pedido.json'
 $StatusPath = Join-Path $Pasta 'status.json'
+$FlagSemana = Join-Path $Pasta 'instagram-semana.json'
+# So entra se o arquivo ligar. Quem instala o app (os amigos) nao tem esse arquivo.
+$InstagramWeb = @(
+  'instagram.com',
+  'www.instagram.com',
+  'm.instagram.com',
+  'i.instagram.com',
+  'l.instagram.com',
+  'graph.instagram.com'
+)
 $DominioValido = '^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$'
 
 # Devolve o pedido, ou $null se ele nao existe ou nao esta bem formado.
@@ -69,6 +82,57 @@ function Dominios-Validos($lista) {
   }
   # Sai item a item; quem chama junta com @(...). (Devolver o array inteiro com "," quebrava a lista vazia.)
   foreach ($x in $saida) { $x }
+}
+
+# Arquivo {"ligar":true} na pasta de dados. Ausente ou quebrado = desligado, e o bloco da semana sai do hosts.
+function Semana-Ligada {
+  if (-not (Test-Path -LiteralPath $FlagSemana)) { return $false }
+  try {
+    $j = [IO.File]::ReadAllText($FlagSemana) | ConvertFrom-Json
+    return ($j.ligar -eq $true)
+  } catch { return $false }
+}
+
+# Liberado na sexta a partir das 16:00 e o sabado inteiro. Domingo 00:00 ja bloqueia de novo.
+function Instagram-Liberado([datetime]$local) {
+  $dia = [int]$local.DayOfWeek
+  $min = $local.Hour * 60 + $local.Minute
+  return ($dia -eq 6) -or ($dia -eq 5 -and $min -ge 960)
+}
+
+function Momento-Local {
+  # $Agora e o parametro de teste. Nao usar $agora no laco: o PowerShell nao diferencia
+  # maiusculas e o relogio do status apagaria este valor, derrubando o servico.
+  $texto = [string]$Agora
+  if ([string]::IsNullOrWhiteSpace($texto)) { return Get-Date }
+  try {
+    return [datetime]::ParseExact($texto, 'yyyy-MM-ddTHH:mm:ss', [Globalization.CultureInfo]::InvariantCulture)
+  } catch { return Get-Date }
+}
+
+function Semana-Instagram-Ativa {
+  if (-not (Semana-Ligada)) { return $false }
+  return -not (Instagram-Liberado (Momento-Local))
+}
+
+# Poe ou tira um bloco com marcadores proprios, sem mexer no bloco do app.
+function Ajustar-Bloco([string]$texto, [string]$inicio, [string]$fim, [bool]$ligar, [string[]]$dominios) {
+  $padrao = '(?s)(\r?\n)*' + [regex]::Escape($inicio) + '.*?' + [regex]::Escape($fim) + '\r?\n?'
+  $sem = [regex]::Replace($texto, $padrao, "`r`n").TrimEnd() + "`r`n"
+  $tem = $texto.Contains($inicio)
+  if (-not $ligar -or $dominios.Count -eq 0) {
+    if (-not $tem) { return $texto }
+    return $sem
+  }
+  $linhas = New-Object System.Collections.Generic.List[string]
+  $linhas.Add($inicio)
+  $linhas.Add('# Liberado sexta 16:00 ate domingo 00:00')
+  foreach ($d in $dominios) {
+    $linhas.Add("0.0.0.0 $d")
+    $linhas.Add(":: $d")
+  }
+  $linhas.Add($fim)
+  return $sem.TrimEnd() + "`r`n`r`n" + ($linhas -join "`r`n") + "`r`n"
 }
 
 function Sem-Bloco([string]$texto) {
@@ -164,28 +228,33 @@ while ($true) {
     if ($bloquear) { $dominios = @(Dominios-Validos $pedido.dominios) }
     $versao = $pedido.versao
   }
+  # Nao chamar isto de $instagramWeb: o PowerShell nao diferencia maiusculas e apagaria a lista $InstagramWeb.
+  $semanaAtiva = Semana-Instagram-Ativa
 
   $final = ''
   try {
     if (Test-Path -LiteralPath $Hosts) { $atual = [IO.File]::ReadAllText($Hosts, $Latin1) } else { $atual = '' }
     $final = $atual
-    if ($pedido) {
-      $novo = Montar $atual $bloquear $dominios
-      if ($novo -ne $atual) {
-        Gravar-Hosts $novo
-        $final = $novo
-        $mudou = $true
-      }
+    $novo = $atual
+    if ($pedido) { $novo = Montar $atual $bloquear $dominios }
+    $listaIg = @(Dominios-Validos $InstagramWeb)
+    $novo = Ajustar-Bloco $novo $InicioInstagram $FimInstagram $semanaAtiva $listaIg
+    if ($novo -ne $atual) {
+      Gravar-Hosts $novo
+      $final = $novo
+      $mudou = $true
     }
   } catch {
     $erro = $_.Exception.Message
   }
 
   # Cuidado: PowerShell nao diferencia maiusculas, entao este nome nao pode ser "$politicas" (= $Politicas).
+  # A politica fica ligada no bloqueio do app ou no da semana. Os dois usam o mesmo hosts, e o DNS seguro furaria.
   $politicasOk = $true
-  if ($pedido) {
+  $querPolitica = (($null -ne $pedido) -and $bloquear -and $dominios.Count -gt 0) -or $semanaAtiva
+  if ($pedido -or $semanaAtiva -or $final.Contains($InicioInstagram)) {
     try {
-      if (Ajustar-Politicas ($bloquear -and $dominios.Count -gt 0)) { $mudou = $true }
+      if (Ajustar-Politicas ([bool]$querPolitica)) { $mudou = $true }
     } catch {
       $politicasOk = $false
     }
@@ -195,19 +264,20 @@ while ($true) {
     try { & ipconfig.exe /flushdns | Out-Null } catch { }
   }
 
-  $agora = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
-  if ($mudou -or $erro -or ($versao -ne $ultimaVersao) -or (($agora - $ultimoStatus) -ge 4000)) {
+  $ms = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
+  if ($mudou -or $erro -or ($versao -ne $ultimaVersao) -or (($ms - $ultimoStatus) -ge 4000)) {
     try {
       Escrever-Status @{
         versao    = $versao
-        bloqueado = $final.Contains($Inicio)   # o que o hosts tem de verdade agora
-        dominios  = $dominios
-        vivoEm    = $agora
+        bloqueado    = $final.Contains($Inicio)   # so o bloco do app; o da semana nao faz o app achar que travou
+        dominios     = $dominios
+        instagramWeb = $final.Contains($InicioInstagram)
+        vivoEm       = $ms
         erro      = $erro
         politicas = $politicasOk
         servico   = $VersaoServico
       }
-      $ultimoStatus = $agora
+      $ultimoStatus = $ms
       $ultimaVersao = $versao
     } catch { }
   }
