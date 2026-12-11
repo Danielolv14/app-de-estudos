@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Direção A: aparelho de mesa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@75..100,400..700&display=swap" rel="stylesheet">
+<style>
+@font-face { font-family: 'Seg'; src: url('DSEG7Classic-Bold.woff2') format('woff2'); }
+:root {
+  --corpo: #e7e5e0;
+  --corpo-claro: #f1efeb;
+  --corpo-escuro: #cfccc5;
+  --grafite: #2b2b29;
+  --texto: #1f1f1d;
+  --legenda: #85837d;
+  --verde: #4f8a3c;
+  --amarelo: #e3a51c;
+  --lcd: #b4bea4;
+  --segmento: #1c2217;
+}
+* { box-sizing: border-box; margin: 0; }
+body {
+  width: 1200px; height: 760px; overflow: hidden;
+  font-family: 'Archivo', sans-serif; color: var(--texto);
+  background: linear-gradient(180deg, #ecebe7 0%, #e3e1db 100%);
+  display: grid; grid-template-columns: 220px 1fr; grid-template-rows: 64px 1fr;
+}
+/* faixa de cima: contagens */
+.topo {
+  grid-column: 1 / -1; display: flex; align-items: center; gap: 28px; padding: 0 28px;
+  border-bottom: 1px solid #d3d0c9; box-shadow: 0 1px 0 #f7f6f3;
+}
+.marca { font-weight: 700; font-stretch: 85%; font-size: 15px; letter-spacing: .02em; width: 164px; }
+.conta { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--legenda); }
+.conta b { color: var(--texto); font-weight: 600; }
+.mini-lcd {
+  font-family: 'Seg'; font-size: 15px; color: var(--segmento); padding: 5px 7px 4px;
+  background: linear-gradient(180deg, #a8b297, var(--lcd)); border-radius: 3px;
+  box-shadow: inset 0 2px 4px rgba(0,0,0,.35), 0 0 0 3px var(--grafite), 0 1px 0 4px #f6f5f1;
+  text-shadow: 1px 1px 0 rgba(0,0,0,.12);
+}
+/* lateral */
+nav { padding: 30px 0 0 28px; display: flex; flex-direction: column; gap: 6px; border-right: 1px solid #d3d0c9; box-shadow: 1px 0 0 #f7f6f3; }
+nav a { display: flex; align-items: center; gap: 12px; padding: 9px 0; font-size: 15px; color: #55534e; text-decoration: none; }
+nav a.ativo { color: var(--texto); font-weight: 600; }
+.lampada { width: 9px; height: 9px; border-radius: 50%; background: #c9c6bf; box-shadow: inset 0 1px 1px rgba(0,0,0,.25), 0 1px 0 #fff; }
+.ativo .lampada { background: radial-gradient(circle at 40% 35%, #ffe7a0, var(--amarelo) 60%, #b97f0c); box-shadow: 0 0 6px rgba(227,165,28,.8), 0 1px 0 #fff; }
+.bloqueio { margin-top: auto; margin-bottom: 26px; margin-right: 26px; font-size: 12.5px; color: var(--legenda); line-height: 1.5; }
+.bloqueio b { display: flex; align-items: center; gap: 8px; color: var(--texto); font-size: 13px; }
+.bloqueio .lampada { background: radial-gradient(circle at 40% 35%, #ffb3a6, #d6402b 60%, #8c2112); box-shadow: 0 0 6px rgba(214,64,43,.7); }
+/* principal */
+main { padding: 34px 32px; display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 32px; }
+.modulo {
+  background: linear-gradient(180deg, var(--corpo-claro), #e9e7e2);
+  border-radius: 18px; padding: 26px 30px 30px;
+  box-shadow: 0 1px 0 #fff inset, 0 -1px 0 rgba(0,0,0,.05) inset, 0 18px 30px -12px rgba(60,55,45,.35), 0 2px 4px rgba(60,55,45,.12);
+}
+.tarefa { display: flex; align-items: baseline; gap: 10px; font-size: 14px; color: var(--legenda); margin-bottom: 18px; }
+.tarefa b { color: var(--texto); font-weight: 600; }
+.ponto { width: 8px; height: 8px; border-radius: 50%; background: #6d8fd8; }
+/* visor */
+.moldura { background: var(--grafite); border-radius: 12px; padding: 14px; box-shadow: 0 1px 0 #fff, inset 0 2px 3px rgba(0,0,0,.6); }
+.lcd {
+  position: relative; border-radius: 5px; padding: 22px 26px 18px;
+  background: linear-gradient(180deg, #a5af93 0%, var(--lcd) 40%, #bcc6ad 100%);
+  box-shadow: inset 0 6px 14px rgba(0,0,0,.38), inset 0 0 0 1px rgba(0,0,0,.4);
+  overflow: hidden;
+}
+.lcd::after { /* reflexo do vidro */
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(115deg, rgba(255,255,255,.28) 0%, rgba(255,255,255,0) 38%);
+  pointer-events: none;
+}
+.estados { display: flex; gap: 18px; font-size: 11px; font-weight: 600; font-stretch: 80%; letter-spacing: .06em; color: rgba(28,34,23,.18); justify-content: flex-end; }
+.estados .on { color: var(--segmento); }
+.relogio { position: relative; font-family: 'Seg'; font-size: 80px; line-height: 1; color: var(--segmento); text-align: center; margin: 10px 0 6px; text-shadow: 3px 4px 0 rgba(0,0,0,.13); }
+.relogio .fantasma { position: absolute; inset: 0; color: rgba(28,34,23,.045); text-shadow: none; }
+.lcd-rodape { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; font-stretch: 85%; color: var(--segmento); opacity: .8; }
+/* escala da meta */
+.escala { margin: 26px 4px 6px; position: relative; height: 46px; }
+.trilho { position: absolute; left: 0; right: 0; top: 14px; height: 6px; border-radius: 3px; background: #d9d6cf; box-shadow: inset 0 1px 2px rgba(0,0,0,.25), 0 1px 0 #fff; }
+.feito { position: absolute; left: 0; top: 14px; height: 6px; width: 60%; border-radius: 3px; background: linear-gradient(90deg, #c88f12, var(--amarelo)); box-shadow: inset 0 1px 1px rgba(255,255,255,.5); }
+.cursor { position: absolute; left: 60%; top: 3px; width: 6px; height: 28px; margin-left: -3px; border-radius: 2px; background: linear-gradient(90deg, #3a3a37, #1c1c1a); box-shadow: 0 2px 3px rgba(0,0,0,.35); }
+.ticks { position: absolute; left: 0; right: 0; top: 26px; height: 8px; background: repeating-linear-gradient(90deg, #8f8c85 0 1px, transparent 1px calc(100% / 24)); }
+.numeros { position: absolute; left: 0; right: 0; top: 34px; display: flex; justify-content: space-between; font-size: 11px; color: var(--legenda); }
+/* teclas */
+.teclas { display: flex; gap: 26px; align-items: flex-end; margin-top: 22px; }
+.tecla-wrap { display: flex; flex-direction: column; align-items: center; gap: 10px; font-size: 12.5px; color: #55534e; }
+.tecla {
+  width: 70px; height: 70px; border-radius: 50%; position: relative;
+  background: linear-gradient(180deg, #d4d1ca 0%, #ecebe6 45%, #f8f7f4 100%);
+  box-shadow: 0 0 0 6px #dedbd4, 0 0 0 7px rgba(0,0,0,.07), 0 7px 10px 4px rgba(60,55,45,.18), inset 0 2px 4px rgba(0,0,0,.18), inset 0 -2px 2px rgba(255,255,255,.9);
+  display: grid; place-items: center; color: var(--grafite);
+}
+.tecla.escura { background: linear-gradient(180deg, #1d1d1b 0%, #34342f 55%, #46463f 100%); color: #e9e7e0; box-shadow: 0 0 0 6px #dedbd4, 0 0 0 7px rgba(0,0,0,.07), 0 7px 10px 4px rgba(60,55,45,.22), inset 0 2px 4px rgba(0,0,0,.6), inset 0 -2px 2px rgba(255,255,255,.18); }
+.tecla.verde { background: linear-gradient(180deg, #3a6b2b 0%, #4f8a3c 55%, #63a24c 100%); color: #f2f7ee; box-shadow: 0 0 0 6px #dedbd4, 0 0 0 7px rgba(0,0,0,.07), 0 7px 10px 4px rgba(60,55,45,.2), inset 0 2px 4px rgba(0,0,0,.4), inset 0 -2px 2px rgba(255,255,255,.3); }
+.tecla svg { width: 20px; height: 20px; }
+.inicio { font-size: 12.5px; color: var(--legenda); margin-top: 22px; }
+/* coluna direita */
+.lista h3 { font-size: 13px; font-weight: 600; font-stretch: 85%; letter-spacing: .04em; color: var(--legenda); margin: 4px 0 12px; }
+.item { display: grid; grid-template-columns: 26px 1fr auto; gap: 12px; padding: 14px 0; border-top: 1px solid #d3d0c9; box-shadow: inset 0 1px 0 #f7f6f3; font-size: 14.5px; line-height: 1.4; }
+.item small { display: block; color: var(--legenda); font-size: 12.5px; margin-top: 4px; }
+.check { width: 22px; height: 22px; border-radius: 50%; margin-top: 1px; background: linear-gradient(180deg, #d4d1ca, #f6f5f1); box-shadow: inset 0 1px 2px rgba(0,0,0,.25), 0 1px 0 #fff; }
+.tempo { font-family: 'Seg'; font-size: 13px; color: #55534e; margin-top: 3px; }
+.mover { display: flex; gap: 8px; margin-top: 10px; }
+.mover span { font-size: 12px; padding: 5px 10px; border-radius: 20px; background: linear-gradient(180deg, #f8f7f4, #e3e0da); box-shadow: 0 1px 2px rgba(0,0,0,.18), inset 0 1px 0 #fff; color: #44423d; }
+.secao { margin-top: 30px; }
+</style>
+</head>
+<body>
+<header class="topo">
+  <div class="marca">App de Estudos</div>
+  <div class="conta"><span class="mini-lcd">16</span><span>dias para a <b>AA2 de Cálculo</b></span></div>
+  <div class="conta"><span class="mini-lcd">23</span><span>para a <b>P3 de Cálculo</b></span></div>
+  <div class="conta"><span class="mini-lcd">24</span><span>para a <b>P3 de Arquitetura</b></span></div>
+</header>
+<nav>
+  <a class="ativo" href="#"><span class="lampada"></span>Foco</a>
+  <a href="#"><span class="lampada"></span>Plano</a>
+  <a href="#"><span class="lampada"></span>Calendário</a>
+  <a href="#"><span class="lampada"></span>Notas</a>
+  <a href="#"><span class="lampada"></span>Ajustes</a>
+  <div class="bloqueio"><b><span class="lampada"></span>Sites bloqueados</b>até a sessão terminar</div>
+</nav>
+<main>
+  <section>
+    <div class="modulo">
+      <div class="tarefa"><span class="ponto"></span><b>Cálculo</b> 3.4 (15 ímpares) e 3.5 implícita</div>
+      <div class="moldura"><div class="lcd">
+        <div class="estados"><span class="on">ESTUDANDO</span><span>PAUSADO</span><span class="on">BLOQUEIO</span></div>
+        <div class="relogio"><span class="fantasma">88:88:88</span>01:12:01</div>
+        <div class="lcd-rodape"><span>HOJE 1H12 DE 2H</span><span>FALTAM 48 MIN</span></div>
+      </div></div>
+      <div class="escala">
+        <div class="trilho"></div><div class="feito"></div><div class="ticks"></div><div class="cursor"></div>
+        <div class="numeros"><span>0</span><span>30</span><span>60</span><span>90</span><span>120 min</span></div>
+      </div>
+      <div class="teclas">
+        <div class="tecla-wrap"><div class="tecla"><svg viewBox="0 0 20 20"><rect x="5" y="4" width="3.2" height="12" rx="1" fill="currentColor"/><rect x="11.8" y="4" width="3.2" height="12" rx="1" fill="currentColor"/></svg></div>Pausar</div>
+        <div class="tecla-wrap"><div class="tecla escura"><svg viewBox="0 0 20 20"><rect x="5" y="5" width="10" height="10" rx="1.5" fill="currentColor"/></svg></div>Encerrar</div>
+      </div>
+      <p class="inicio">Começou às 13:54. Pausas: 6 min. Na pausa o bloqueio continua.</p>
+    </div>
+  </section>
+  <aside class="lista">
+    <h3>Hoje, terça 10/11</h3>
+    <div class="item"><span class="check"></span><div>3.4 (15 ímpares entre 1 e 51) e 3.5 implícita<small>Cálculo</small></div><span class="tempo">2:00</span></div>
+    <div class="secao">
+      <h3>Atrasadas</h3>
+      <div class="item"><span class="check"></span><div>Revisar a aula 14 (Unid. 4, Linguagem de Montagem)<small>Arquitetura, sex 06/11</small><div class="mover"><span>Passar para hoje</span><span>sex 13/11</span></div></div><span class="tempo">2:00</span></div>
+    </div>
+  </aside>
+</main>
+</body>
+</html>

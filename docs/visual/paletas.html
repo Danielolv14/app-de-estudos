@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Paletas do restyle</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300..600&family=Geist+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; margin: 0; }
+body { width: 1290px; background: #050506; font-family: 'Geist', sans-serif; display: flex; gap: 2px; -webkit-font-smoothing: antialiased; }
+.p {
+  --borda: rgba(255,255,255,.08); --borda-forte: rgba(255,255,255,.14);
+  flex: 1; padding: 26px 24px 28px; background: var(--fundo); color: var(--t1); font-size: 13px;
+}
+.ambar { --fundo:#0B0C0E; --s1:#111215; --s2:#16171B; --s3:#1C1E22; --t1:#EDEDEF; --t2:#A0A1A8; --t3:#86878F; --acc:#FFB23F; --acc-rgb:255,178,63; }
+.ciano { --fundo:#090B0D; --s1:#0F1215; --s2:#14181C; --s3:#1A1F24; --t1:#E6EDF0; --t2:#98A3AB; --t3:#7F8B94; --acc:#3FD4E4; --acc-rgb:63,212,228; }
+.rosa  { --fundo:#0C0B0D; --s1:#121114; --s2:#18161A; --s3:#1E1C21; --t1:#EFECF0; --t2:#A39FA8; --t3:#89848F; --acc:#FF5FA2; --acc-rgb:255,95,162; }
+.nome { font-size: 22px; font-weight: 400; letter-spacing: -.02em; }
+.nome span { color: var(--t3); }
+.porque { color: var(--t2); line-height: 1.5; margin: 8px 0 18px; min-height: 58px; }
+.amostras { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 22px; }
+.am { border: 1px solid var(--borda); border-radius: 8px; padding: 8px; background: var(--s1); }
+.am i { display: block; height: 26px; border-radius: 5px; border: 1px solid var(--borda); margin-bottom: 6px; }
+.am b { display: block; font-weight: 500; font-size: 11.5px; color: var(--t1); }
+.am code { font-family: 'Geist Mono', monospace; font-size: 11px; color: var(--t3); }
+/* tela de exemplo */
+.tela { position: relative; border: 1px solid var(--borda); border-radius: 12px; background: var(--s1); overflow: hidden; padding: 20px; }
+.grade { position: absolute; inset: 0; pointer-events: none;
+  background-image: linear-gradient(var(--borda) 1px, transparent 1px), linear-gradient(90deg, var(--borda) 1px, transparent 1px);
+  background-size: 32px 32px; opacity: .45;
+  mask-image: radial-gradient(ellipse 80% 70% at 50% 40%, #000 30%, transparent 100%);
+}
+.brilho { position: absolute; left: 50%; top: 150px; width: 300px; height: 160px; transform: translate(-50%, -50%); pointer-events: none;
+  background: radial-gradient(closest-side, rgba(var(--acc-rgb), .16), transparent); filter: blur(10px); }
+.rel { position: relative; }
+.pill { display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 9px; border-radius: 6px; border: 1px solid var(--borda-forte); background: var(--s2); font-size: 12px; color: var(--t2); }
+.pill i { width: 6px; height: 6px; border-radius: 50%; background: var(--acc); box-shadow: 0 0 8px rgba(var(--acc-rgb), .8); }
+.pill.apagada i { background: var(--t3); box-shadow: none; }
+.estados { display: flex; gap: 6px; }
+.titulo { font-size: 26px; font-weight: 400; letter-spacing: -.03em; line-height: 1.15; margin: 14px 0 4px; }
+.titulo span { color: var(--t3); }
+.tarefa { color: var(--t2); display: flex; align-items: center; gap: 8px; }
+.ponto { width: 7px; height: 7px; border-radius: 50%; background: #7FA8FF; }
+.relogio { font-family: 'Geist Mono', monospace; font-weight: 300; font-size: 58px; letter-spacing: -.04em; text-align: center; margin: 22px 0 14px; color: var(--t1); }
+.relogio span { color: var(--t3); }
+.barra { height: 4px; border-radius: 2px; background: var(--s3); overflow: hidden; }
+.barra i { display: block; height: 100%; width: 60%; background: var(--acc); box-shadow: 0 0 10px rgba(var(--acc-rgb), .6); }
+.rodape { display: flex; justify-content: space-between; color: var(--t3); font-size: 12px; margin-top: 8px; }
+.botoes { display: flex; gap: 8px; margin-top: 18px; }
+.btn { height: 34px; padding: 0 14px; border-radius: 8px; display: inline-flex; align-items: center; font-weight: 500; font-size: 13px; }
+.btn.prim { background: var(--acc); color: var(--fundo); }
+.btn.sec { border: 1px solid var(--borda-forte); color: var(--t1); }
+.btn.sec.hover { border-color: rgba(255,255,255,.24); box-shadow: 0 0 0 1px rgba(var(--acc-rgb), .0), 0 0 14px rgba(var(--acc-rgb), .12); }
+.campo { margin-top: 16px; }
+.campo label { display: block; color: var(--t2); font-size: 12px; margin-bottom: 6px; }
+.input { height: 34px; border-radius: 8px; background: var(--s2); border: 1px solid rgba(var(--acc-rgb), .55); box-shadow: 0 0 0 3px rgba(var(--acc-rgb), .15); padding: 0 11px; display: flex; align-items: center; color: var(--t1); }
+.input::after { content: ''; width: 1px; height: 15px; background: var(--t1); margin-left: 1px; }
+.item { margin-top: 16px; border: 1px solid var(--borda); border-radius: 10px; background: var(--s2); padding: 12px; display: grid; grid-template-columns: 16px 1fr auto; gap: 10px; }
+.check { width: 15px; height: 15px; border-radius: 4px; border: 1px solid var(--borda-forte); background: var(--s3); margin-top: 2px; }
+.item small { display: block; color: var(--t3); font-size: 12px; margin-top: 2px; }
+.item em { font-style: normal; color: var(--t2); font-family: 'Geist Mono', monospace; font-size: 12px; }
+.contraste { margin-top: 14px; color: var(--t3); font-size: 11.5px; line-height: 1.5; }
+</style>
+</head>
+<body>
+<script>
+const paletas = [
+  ['ambar', '1. Âmbar', 'lâmpada de foco', 'Continua a cor que o app já tem (o timer e os LEDs). Quente contra cinzas frios, e não briga com o azul de Cálculo nem com o verde de Arquitetura.',
+    [['Fundo','#0B0C0E'],['Superfície 1','#111215'],['Superfície 2','#16171B'],['Superfície 3','#1C1E22'],['Borda','#FFFFFF 8%'],['Destaque','#FFB23F'],['Texto 1','#EDEDEF'],['Texto 2','#A0A1A8'],['Texto 3','#86878F']], '14,3 · 6,5 · 4,7', '10,9'],
+  ['ciano', '2. Ciano', 'osciloscópio', 'Mais técnica e fria, lembra instrumento de laboratório e Arquitetura de Computadores. Fica perto do verde de Arquitetura, então a bolinha da matéria precisa ser pequena.',
+    [['Fundo','#090B0D'],['Superfície 1','#0F1215'],['Superfície 2','#14181C'],['Superfície 3','#1A1F24'],['Borda','#FFFFFF 8%'],['Destaque','#3FD4E4'],['Texto 1','#E6EDF0'],['Texto 2','#98A3AB'],['Texto 3','#7F8B94']], '14,0 · 6,5 · 4,8', '11,0'],
+  ['rosa', '3. Rosa', 'marca-texto', 'A cor do marca-texto do caderno. É a mais diferente das três e não se confunde com nenhuma matéria nem com o vermelho de erro. É a menos sóbria.',
+    [['Fundo','#0C0B0D'],['Superfície 1','#121114'],['Superfície 2','#18161A'],['Superfície 3','#1E1C21'],['Borda','#FFFFFF 8%'],['Destaque','#FF5FA2'],['Texto 1','#EFECF0'],['Texto 2','#A39FA8'],['Texto 3','#89848F']], '14,4 · 6,5 · 4,6', '6,9']
+]
+for (const [cls, nome, apelido, porque, cores, cTexto, cBotao] of paletas) {
+  const p = document.createElement('section'); p.className = 'p ' + cls
+  const am = cores.map(([n, h]) => {
+    const cor = h.includes('%') ? 'rgba(255,255,255,.08)' : h
+    return `<div class="am"><i style="background:${cor}"></i><b>${n}</b><code>${h}</code></div>`
+  }).join('')
+  p.innerHTML = `
+    <h2 class="nome">${nome} <span>${apelido}</span></h2>
+    <p class="porque">${porque}</p>
+    <div class="amostras">${am}</div>
+    <div class="tela">
+      <div class="grade"></div><div class="brilho"></div>
+      <div class="rel">
+        <div class="estados"><span class="pill apagada"><i></i>Estudando</span><span class="pill"><i></i>Pausado</span><span class="pill apagada"><i></i>Sites bloqueados</span></div>
+        <h3 class="titulo">Hoje, <span>terça 10/11</span></h3>
+        <div class="tarefa"><span class="ponto"></span>Cálculo · 3.4 e 3.5 implícita</div>
+        <div class="relogio">01:12<span>:01</span></div>
+        <div class="barra"><i></i></div>
+        <div class="rodape"><span>Hoje: 1h12 de 2h</span><span>Faltam 48 min</span></div>
+        <div class="botoes"><span class="btn prim">Continuar</span><span class="btn sec hover">Encerrar</span></div>
+        <div class="campo"><label>O que você fez (opcional)</label><div class="input">3.4 e 3.5, exercícios 1 a 27</div></div>
+        <div class="item"><span class="check"></span><div>Revisar a aula 14 (Unid. 4)<small>Arquitetura, sex 06/11</small></div><em>2h</em></div>
+      </div>
+    </div>
+    <p class="contraste">Contraste dos textos 1, 2 e 3 sobre a superfície mais clara: ${cTexto} (mínimo AA: 4,5). Texto escuro sobre o destaque: ${cBotao}.</p>`
+  document.body.appendChild(p)
+}
+</script>
+</body>
+</html>

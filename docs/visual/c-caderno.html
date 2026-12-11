@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Direção C: caderno de matérias</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=Caveat:wght@600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --mesa: #c9ccc8;
+  --papel: #fbfbf8;
+  --grade: rgba(96, 140, 200, .2);
+  --tinta: #1c3c96;
+  --vermelha: #c7342a;
+  --lapis: #4b4b4b;
+  --marca-texto: rgba(250, 226, 80, .72);
+  --calc: #7fa8ff; --arq: #5fd3a2;
+}
+* { box-sizing: border-box; margin: 0; }
+body {
+  width: 1200px; height: 760px; overflow: hidden; font-family: 'Bricolage Grotesque', sans-serif; color: #222;
+  background:
+    radial-gradient(ellipse at 30% 20%, rgba(255,255,255,.35), transparent 60%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    var(--mesa);
+  padding: 26px 96px 26px 40px;
+}
+.caderno { position: relative; height: 100%; }
+/* folhas de baixo, para dar volume */
+.caderno::before, .caderno::after { content: ''; position: absolute; inset: 0; border-radius: 4px; background: #f1f1ec; }
+.caderno::before { transform: translate(6px, 6px); box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+.caderno::after { transform: translate(3px, 3px); background: #f6f6f2; box-shadow: 0 1px 1px rgba(0,0,0,.12); }
+.pagina {
+  position: absolute; inset: 0; z-index: 2; border-radius: 4px; padding: 30px 40px 30px 92px;
+  background:
+    linear-gradient(90deg, transparent 70px, rgba(199,52,42,.45) 70px 71.5px, transparent 71.5px),
+    linear-gradient(var(--grade) 1px, transparent 1px) 0 0 / 100% 22px,
+    linear-gradient(90deg, var(--grade) 1px, transparent 1px) 0 0 / 22px 100%,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.75' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    var(--papel);
+  box-shadow: 0 1px 1px rgba(0,0,0,.08), 0 18px 34px -14px rgba(0,0,0,.35);
+  display: grid; grid-template-columns: 1fr 300px; grid-template-rows: auto 1fr; align-content: start; column-gap: 40px; row-gap: 30px;
+}
+/* espiral */
+.espiral { position: absolute; left: -14px; top: 20px; bottom: 20px; width: 44px; z-index: 3;
+  background:
+    radial-gradient(circle at 34px 11px, #c9ccc8 0 5px, transparent 5.5px) 0 0 / 44px 22px repeat-y;
+}
+.aro { position: absolute; left: -16px; width: 52px; height: 9px; border-radius: 5px;
+  background: linear-gradient(180deg, #f4f4f4, #9a9ea2 45%, #5c6064 60%, #c9cccf);
+  box-shadow: 0 2px 2px rgba(0,0,0,.35);
+}
+/* abas de divisória */
+.abas { position: absolute; right: -86px; top: 34px; display: flex; flex-direction: column; gap: 6px; z-index: 1; }
+.aba { width: 92px; height: 50px; border-radius: 0 8px 8px 0; padding: 0 0 0 26px; display: flex; align-items: center; font-weight: 700; font-size: 14px; color: rgba(0,0,0,.72);
+  box-shadow: 0 2px 3px rgba(0,0,0,.2), inset 0 1px 0 rgba(255,255,255,.5), inset -2px 0 0 rgba(0,0,0,.06);
+  background-image: linear-gradient(90deg, rgba(0,0,0,.08), transparent 30%);
+}
+.aba.ativa { width: 104px; padding-left: 30px; filter: brightness(1.04); box-shadow: 0 3px 6px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.6); }
+/* cabeçalho da página */
+.cabeca { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 16px; border-bottom: 2px solid var(--tinta); padding-bottom: 6px; height: 44px; }
+.cabeca h1 { font-size: 30px; font-weight: 800; color: var(--tinta); letter-spacing: -.01em; }
+.cabeca span { font-family: 'Caveat', cursive; font-size: 24px; color: var(--lapis); }
+/* timer */
+.timer { padding-top: 6px; }
+.materia { display: flex; align-items: center; gap: 10px; font-size: 15px; color: #444; }
+.materia i { width: 12px; height: 12px; border-radius: 3px; background: var(--calc); box-shadow: inset 0 -2px 0 rgba(0,0,0,.15); }
+.numeros { font-size: 132px; font-weight: 800; line-height: 1; letter-spacing: -.04em; color: var(--tinta); margin: 18px 0 8px -4px; font-variant-numeric: tabular-nums; text-shadow: 0 0 1px rgba(28,60,150,.4); }
+.numeros small { font-size: 60px; color: rgba(28,60,150,.55); letter-spacing: -.02em; }
+.nota-mao { font-family: 'Caveat', cursive; font-size: 26px; color: var(--vermelha); transform: rotate(-3deg); display: inline-block; margin-left: 8px; }
+/* régua */
+.regua {
+  position: relative; margin: 26px 0 0 -6px; width: 560px; height: 64px; transform: rotate(-1.2deg);
+  border-radius: 3px; background: linear-gradient(180deg, rgba(220,236,240,.55), rgba(190,214,222,.45));
+  border: 1px solid rgba(120,160,175,.55);
+  box-shadow: 0 6px 10px -4px rgba(0,0,0,.28), inset 0 1px 0 rgba(255,255,255,.8), inset 0 -1px 0 rgba(255,255,255,.4);
+  backdrop-filter: blur(.4px);
+}
+.regua .mm { position: absolute; left: 14px; right: 14px; top: 0; height: 12px; background: repeating-linear-gradient(90deg, rgba(20,40,60,.7) 0 1px, transparent 1px 8.8px); }
+.regua .cm { position: absolute; left: 14px; right: 14px; top: 0; height: 22px; background: repeating-linear-gradient(90deg, rgba(20,40,60,.8) 0 1.4px, transparent 1.4px 44px); }
+.regua .num { position: absolute; left: 14px; right: 14px; top: 24px; display: flex; justify-content: space-between; font-size: 11px; font-weight: 600; color: rgba(20,40,60,.8); }
+.regua .rotulo { position: absolute; right: 14px; bottom: 6px; font-size: 10px; letter-spacing: .08em; color: rgba(20,40,60,.55); }
+.marca-texto { position: absolute; left: 30px; top: 136px; width: 330px; height: 20px; background: var(--marca-texto); border-radius: 3px 10px 6px 3px; transform: rotate(-1.2deg); mix-blend-mode: multiply; filter: blur(.3px); }
+/* botões */
+.botoes { display: flex; gap: 14px; margin-top: 34px; }
+.botao { padding: 13px 24px; border-radius: 6px; font-weight: 700; font-size: 15px; display: flex; align-items: center; gap: 10px;
+  background: linear-gradient(180deg, #fff, #f0efe9); color: #222; border: 1px solid rgba(0,0,0,.12);
+  box-shadow: 0 2px 0 rgba(0,0,0,.12), 0 6px 10px -6px rgba(0,0,0,.4);
+}
+.botao.tinta { background: linear-gradient(180deg, #2a4cb0, #1c3c96); color: #fff; border-color: #142c70; box-shadow: 0 2px 0 #10245e, 0 6px 10px -6px rgba(0,0,0,.5); }
+.rodape { margin-top: 18px; font-size: 13.5px; color: #555; }
+/* post-it */
+.postit { position: relative; width: 240px; padding: 22px 22px 26px; background: linear-gradient(180deg, #fff59a, #fbe96a); transform: rotate(2.4deg); margin: 4px 0 0 30px;
+  box-shadow: 0 14px 14px -10px rgba(0,0,0,.35), 0 1px 1px rgba(0,0,0,.1);
+  clip-path: polygon(0 0, 100% 0, 100% 92%, 88% 100%, 0 100%);
+}
+.postit::after { content: ''; position: absolute; right: 0; bottom: 0; width: 12%; height: 8%; background: linear-gradient(135deg, #e9d24a, #fff7b0); box-shadow: -2px -2px 3px rgba(0,0,0,.12); }
+.postit b { font-family: 'Caveat', cursive; font-size: 52px; line-height: .9; color: var(--vermelha); display: block; }
+.postit span { font-family: 'Caveat', cursive; font-size: 24px; color: #3a3a3a; line-height: 1.1; display: block; }
+/* lista */
+.lista h3 { font-size: 14px; font-weight: 700; color: var(--tinta); margin: 26px 0 8px; }
+.item { display: grid; grid-template-columns: 22px 1fr auto; gap: 10px; padding: 8px 0; font-size: 14.5px; line-height: 22px; }
+.caixa { width: 16px; height: 16px; margin-top: 3px; border: 1.6px solid var(--tinta); border-radius: 2px; }
+.item small { display: block; color: #666; font-size: 12.5px; line-height: 18px; }
+.duracao { font-weight: 700; color: var(--tinta); }
+.atrasada { position: relative; }
+.atrasada .risco { font-family: 'Caveat', cursive; color: var(--vermelha); font-size: 22px; position: absolute; right: -6px; top: -16px; transform: rotate(-6deg); }
+.mover { display: flex; gap: 8px; margin-top: 8px; }
+.mover span { font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 4px; background: #fff; border: 1px solid rgba(28,60,150,.35); color: var(--tinta); box-shadow: 0 1px 0 rgba(0,0,0,.08); }
+.bloqueio { position: absolute; left: 92px; bottom: 26px; display: flex; align-items: center; gap: 10px; font-size: 13px; color: #444; }
+.carimbo { font-weight: 800; font-size: 13px; letter-spacing: .06em; color: var(--vermelha); border: 2px solid var(--vermelha); border-radius: 4px; padding: 3px 8px; transform: rotate(-4deg); opacity: .85; }
+</style>
+</head>
+<body>
+<div class="caderno">
+  <div class="abas">
+    <div class="aba ativa" style="background-color:#ffd25a">Foco</div>
+    <div class="aba" style="background-color:#8fb5ff">Plano</div>
+    <div class="aba" style="background-color:#7fd8b0">Agenda</div>
+    <div class="aba" style="background-color:#ff9f8a">Notas</div>
+    <div class="aba" style="background-color:#c9b6f2">Ajustes</div>
+  </div>
+  <div class="pagina">
+    <div class="cabeca"><h1>Foco</h1><span>terça, 10/11</span></div>
+    <section class="timer">
+      <div class="materia"><i></i><b>Cálculo</b> 3.4 (15 ímpares) e 3.5 implícita</div>
+      <div class="numeros">1:12<small>:01</small></div>
+      <div><span style="font-size:15px;color:#444">1h12 de 2h hoje</span><span class="nota-mao">faltam 48 min!</span></div>
+      <div class="regua">
+        <div class="mm"></div><div class="cm"></div>
+        <div class="num"><span>0</span><span>10</span><span>20</span><span>30</span><span>40</span><span>50</span><span>60</span><span>70</span><span>80</span><span>90</span><span>100</span><span>110</span><span>120</span></div>
+        <div class="rotulo">MIN</div>
+      </div>
+      <div class="botoes">
+        <div class="botao"><svg width="14" height="14" viewBox="0 0 14 14"><rect x="2" y="1" width="3.5" height="12" rx="1" fill="currentColor"/><rect x="8.5" y="1" width="3.5" height="12" rx="1" fill="currentColor"/></svg>Pausar</div>
+        <div class="botao tinta"><svg width="12" height="12" viewBox="0 0 12 12"><rect width="12" height="12" rx="2" fill="currentColor"/></svg>Encerrar</div>
+      </div>
+      <p class="rodape">Começou às 13:54. Pausas: 6 min. Na pausa o bloqueio continua.</p>
+    </section>
+    <aside class="lista">
+      <div class="postit"><b>16 dias</b><span>para a AA2 de Cálculo (qui 26/11)</span></div>
+      <h3>Hoje</h3>
+      <div class="item"><span class="caixa"></span><div>3.4 (15 ímpares entre 1 e 51) e 3.5 implícita<small>Cálculo</small></div><span class="duracao">2h</span></div>
+      <h3>Atrasadas</h3>
+      <div class="item atrasada"><span class="caixa"></span><div>Revisar a aula 14 (Unid. 4)<small>Arquitetura, sex 06/11</small><div class="mover"><span>Passar para hoje</span><span>sex 13/11</span></div></div><span class="duracao">2h</span><span class="risco">atrasou</span></div>
+    </aside>
+    <div class="bloqueio"><span class="carimbo">BLOQUEADO</span>Instagram, WhatsApp Web e jogos até a sessão terminar</div>
+  </div>
+  <div class="espiral"></div>
+</div>
+<script>
+  // aros da espiral
+  const e = document.querySelector('.espiral');
+  for (let y = 6; y < 680; y += 22) { const a = document.createElement('div'); a.className = 'aro'; a.style.top = y + 'px'; e.appendChild(a); }
+  // marca-texto até 72 de 120 min na régua
+  const r = document.querySelector('.regua');
+  const m = document.createElement('div'); m.className = 'marca-texto';
+  m.style.cssText = 'left:14px;top:30px;width:' + (532 * 72 / 120) + 'px;height:22px;position:absolute;transform:none';
+  r.appendChild(m);
+</script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+Eu tinha prova marcada, vontade, muita procrastinação e falta de foco. Bastava sentar para estudar que o Instagram abria "só um minutinho".
+
+Então fiz um app de desktop que bloqueia Instagram, WhatsApp Web e jogos enquanto eu estudo.
+
+🎯 Por que eu fiz
+
+As redes sempre ganhavam, e as provas, o plano e o material ficavam espalhados entre o Canvas da PUC, o caderno e a minha cabeça. Eu queria abrir o PC e já saber o que estudar.
+
+🤖 Um professor dentro do app
+
+A IA lê os PDFs da matéria que vêm do Canvas e monta a aula do dia: ordem de estudo, exemplo resolvido, armadilhas e exercícios no formato que o professor cobra.
+
+Cada exercício tem dica e gabarito escondidos. Eu resolvo no papel, mando foto ou texto, e ela corrige o raciocínio: certo, em parte ou errado. O gabarito só abre depois que eu tento.
+
+Tem chat para dúvida. No fim eu peço mais exercícios, focados no que eu errei. Perto da prova, ela gera um simulado com cronômetro e corrige a folha questão por questão. As sugestões viram tarefa no plano.
+
+📚 O resto do app
+
+- Para parar antes da meta, preciso digitar uma frase com quantos dias faltam para a próxima prova. Colar não funciona.
+
+- Com um token do Canvas, o app lê provas, atividades, notas e PDFs, e o calendário se monta sozinho.
+
+- A IA também replaneja a semana. Nada entra sem eu aprovar.
+
+⚙️ Como foi feito
+
+Electron, React, TypeScript e SQLite. O bloqueio é um serviço do Windows no arquivo hosts; o app só faz o pedido. O professor é o Claude, pelo Claude Code do próprio PC.
+
+Quando eu abro o PC, o plano do dia já está lá. Agora é ver se ele aguenta o final do semestre.
+
+O Instagram também ganha de vocês na hora de sentar para estudar?
+
+#EngenhariaDeSoftware #InteligenciaArtificial #Electron #TypeScript #Produtividade
+
+---
+Ganchos alternativos (só as 2 primeiras linhas):
+
+Fiz um app que bloqueia o Instagram enquanto eu estudo. Para desligar antes da meta, tenho que digitar quantos dias faltam para a prova, e colar não funciona.
+
+Bastava sentar para estudar que o Instagram abria "só um minutinho". Então eu bloqueei ele no Windows e coloquei um professor de IA no mesmo app.
+
+---
+Versão curta:
+
+Bastava sentar para estudar que o Instagram abria "só um minutinho". Fiz um app de desktop que bloqueia Instagram, WhatsApp Web e jogos, puxa as provas do Canvas da PUC e tem uma IA que dá aula, corrige pela foto da folha e monta simulado. Para parar antes da meta, tenho que digitar a frase — colar não funciona. Agora é ver se aguenta o final do semestre.

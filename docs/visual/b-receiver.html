@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Direção B: receiver hi-fi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=Doto:wght@600;800&display=swap" rel="stylesheet">
+<style>
+@font-face { font-family: 'Seg'; src: url('DSEG7Classic-Bold.woff2') format('woff2'); }
+:root {
+  --aluminio-1: #d9dbdc; --aluminio-2: #b3b7ba;
+  --gravado: #2b2e31;
+  --vidro: #0a0e0f;
+  --vfd: #74f2df; --vfd-fantasma: rgba(116,242,223,.07);
+  --luz-mostrador: #f4dfa4;
+  --agulha: #d8432c;
+}
+* { box-sizing: border-box; margin: 0; }
+body {
+  width: 1200px; height: 760px; overflow: hidden; font-family: 'Barlow Semi Condensed', sans-serif;
+  background: #1a1410; display: grid; grid-template-columns: 26px 1fr 26px;
+}
+.madeira {
+  background:
+    repeating-linear-gradient(176deg, rgba(0,0,0,.18) 0 2px, transparent 2px 9px, rgba(255,220,180,.05) 9px 11px, transparent 11px 17px),
+    linear-gradient(90deg, #3a2414, #6e4629 45%, #4a2e1a);
+  box-shadow: inset -2px 0 3px rgba(0,0,0,.5), inset 2px 0 2px rgba(255,210,170,.15);
+}
+.frente {
+  position: relative; padding: 18px 26px 22px; display: flex; flex-direction: column; gap: 22px;
+  background:
+    repeating-linear-gradient(90deg, rgba(255,255,255,.05) 0 1px, rgba(0,0,0,.035) 1px 2px, transparent 2px 3px),
+    linear-gradient(180deg, var(--aluminio-1) 0%, #c8cbcd 55%, var(--aluminio-2) 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.8), inset 0 -2px 4px rgba(0,0,0,.25);
+}
+.gravado { color: var(--gravado); text-shadow: 0 1px 0 rgba(255,255,255,.65); letter-spacing: .14em; text-transform: uppercase; font-weight: 600; font-size: 11px; }
+/* faixa de cima */
+.topo { display: flex; align-items: center; justify-content: space-between; }
+.marca { font-size: 17px; letter-spacing: .32em; font-weight: 700; }
+.seletor { display: flex; gap: 10px; }
+.botao-sel { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.botao-sel .tampa {
+  width: 74px; height: 26px; border-radius: 3px;
+  background: linear-gradient(180deg, #f3f4f4, #c3c6c8 50%, #a9adb0 51%, #d5d7d8);
+  box-shadow: 0 2px 0 #7e8285, 0 3px 4px rgba(0,0,0,.35), inset 0 1px 0 #fff;
+  display: grid; place-items: center;
+}
+.botao-sel.ativo .tampa { transform: translateY(2px); box-shadow: 0 0 0 #7e8285, 0 1px 2px rgba(0,0,0,.35), inset 0 1px 2px rgba(0,0,0,.2); }
+.botao-sel .tampa i { width: 18px; height: 4px; border-radius: 2px; background: #6c6f71; box-shadow: inset 0 1px 1px rgba(0,0,0,.5); }
+.botao-sel.ativo .tampa i { background: #ffb347; box-shadow: 0 0 6px #ff9a1f, 0 0 2px #ffcf7a; }
+/* vidro principal */
+.vidro {
+  position: relative; border-radius: 6px; height: 300px; background: var(--vidro);
+  display: grid; grid-template-columns: 270px 1fr 330px;
+  box-shadow: 0 0 0 3px #8d9194, 0 0 0 4px #e9eaeb, inset 0 0 0 1px #000, inset 0 10px 30px rgba(0,0,0,.8);
+  overflow: hidden;
+}
+.vidro::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(160deg, rgba(255,255,255,.09) 0%, rgba(255,255,255,0) 30%, rgba(255,255,255,0) 70%, rgba(255,255,255,.04) 100%); }
+.divisor { border-right: 1px solid rgba(255,255,255,.06); }
+/* VU */
+.vu-caixa { padding: 18px; display: grid; place-items: center; }
+.vu {
+  width: 232px; height: 172px; border-radius: 6px; position: relative; overflow: hidden;
+  background: radial-gradient(ellipse at 50% 80%, #fff3cf 0%, var(--luz-mostrador) 45%, #c9a35a 100%);
+  box-shadow: inset 0 0 0 2px #1b1b1b, inset 0 8px 16px rgba(0,0,0,.45), 0 0 30px rgba(244,200,110,.22);
+}
+.vu svg { position: absolute; inset: 0; }
+.vu::after { content: ''; position: absolute; inset: 0; background: linear-gradient(170deg, rgba(255,255,255,.35), rgba(255,255,255,0) 40%); }
+/* VFD */
+.vfd { padding: 22px 26px; display: flex; flex-direction: column; justify-content: center; }
+.estados { display: flex; gap: 18px; font-family: 'Doto', monospace; font-weight: 800; font-size: 15px; color: var(--vfd-fantasma); letter-spacing: .04em; }
+.estados .on { color: var(--vfd); text-shadow: 0 0 6px rgba(116,242,223,.8); }
+.estados .alerta { color: #ff8a5c; text-shadow: 0 0 6px rgba(255,120,70,.8); }
+.relogio { position: relative; font-family: 'Seg'; font-size: 74px; line-height: 1; margin: 16px 0 14px; color: var(--vfd); text-shadow: 0 0 4px rgba(116,242,223,.9), 0 0 18px rgba(116,242,223,.45); }
+.relogio .fantasma { position: absolute; inset: 0; color: var(--vfd-fantasma); text-shadow: none; }
+.vfd-linha { font-family: 'Doto', monospace; font-weight: 800; font-size: 16px; color: var(--vfd); text-shadow: 0 0 5px rgba(116,242,223,.7); display: flex; justify-content: space-between; }
+.vfd-linha span:last-child { color: rgba(116,242,223,.55); }
+/* lista no VFD */
+.lista { padding: 20px 22px; font-family: 'Doto', monospace; font-weight: 600; color: var(--vfd); text-shadow: 0 0 5px rgba(116,242,223,.6); font-size: 15px; line-height: 1.35; display: flex; flex-direction: column; gap: 12px; }
+.lista .titulo { color: rgba(116,242,223,.5); text-shadow: none; font-weight: 800; }
+.lista .tarefa { display: grid; grid-template-columns: 18px 1fr auto; gap: 8px; }
+.lista .laranja { color: #ff9a6b; text-shadow: 0 0 5px rgba(255,120,70,.7); }
+/* dial de provas */
+.dial {
+  position: relative; height: 96px; border-radius: 6px; background: #0c1011; overflow: hidden;
+  box-shadow: 0 0 0 3px #8d9194, 0 0 0 4px #e9eaeb, inset 0 6px 18px rgba(0,0,0,.8);
+}
+.dial::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 120%, rgba(244,200,110,.22), transparent 60%); }
+.dial .regua { position: absolute; left: 30px; right: 30px; top: 48px; height: 14px; background: repeating-linear-gradient(90deg, rgba(246,232,200,.75) 0 1px, transparent 1px calc(100% / 45)); }
+.dial .linha { position: absolute; left: 30px; right: 30px; top: 47px; height: 1px; background: rgba(246,232,200,.6); }
+.dial .datas { position: absolute; left: 30px; right: 30px; top: 66px; font-size: 12px; color: rgba(246,232,200,.75); letter-spacing: .08em; }
+.dial .datas span, .dial .provas span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.dial .provas { position: absolute; left: 30px; right: 30px; top: 14px; font-size: 12.5px; font-weight: 600; letter-spacing: .06em; color: #f6e8c8; }
+.dial .provas span::after { content: ''; position: absolute; left: 50%; top: 20px; width: 2px; height: 13px; margin-left: -1px; background: #f6e8c8; }
+.dial .ponteiro { position: absolute; top: 6px; bottom: 6px; width: 3px; border-radius: 2px; background: #ff5a36; box-shadow: 0 0 8px #ff5a36, 0 0 20px rgba(255,90,54,.6); }
+/* controles */
+.controles { display: flex; align-items: center; gap: 34px; padding: 4px 6px 0; flex: 1; }
+.grupo { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.botao-knob {
+  width: 104px; height: 104px; border-radius: 50%; position: relative;
+  background: conic-gradient(from 0deg, #e8eaeb, #9da2a5, #f2f3f3, #8f9497, #e8eaeb, #a5aaad, #f4f5f5, #93989b, #e8eaeb);
+  box-shadow: 0 6px 10px rgba(0,0,0,.4), 0 0 0 5px #9ea2a5, 0 0 0 6px #e6e7e8;
+}
+.botao-knob::before { content: ''; position: absolute; inset: 12px; border-radius: 50%; background: radial-gradient(circle at 40% 30%, #ffffff, #c9cccf 45%, #9ca1a4); box-shadow: inset 0 -2px 3px rgba(0,0,0,.25), 0 1px 2px rgba(0,0,0,.35); }
+.botao-knob::after { content: ''; position: absolute; left: 50%; top: 18px; width: 4px; height: 20px; margin-left: -2px; border-radius: 2px; background: #2b2e31; transform-origin: 2px 34px; transform: rotate(48deg); }
+.chave { display: flex; gap: 14px; }
+.tecla {
+  width: 96px; height: 54px; border-radius: 4px; display: grid; place-items: center;
+  background: linear-gradient(180deg, #f4f5f5, #cdd0d2 48%, #b0b4b7 52%, #dcdedf);
+  box-shadow: 0 3px 0 #74787b, 0 5px 8px rgba(0,0,0,.35), inset 0 1px 0 #fff;
+  font-weight: 700; font-size: 14px; letter-spacing: .08em; color: var(--gravado); text-transform: uppercase;
+}
+.tecla.encerrar { background: linear-gradient(180deg, #4a4d50, #2d3033 50%, #222528 52%, #3b3e41); color: #e9eaeb; box-shadow: 0 3px 0 #111, 0 5px 8px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.2); }
+.alavanca { width: 44px; height: 66px; border-radius: 22px; position: relative; background: radial-gradient(circle at 50% 50%, #8e9396, #5b5f62 70%); box-shadow: inset 0 2px 4px rgba(0,0,0,.6), 0 1px 0 #fff; }
+.alavanca::before { content: ''; position: absolute; left: 50%; top: 4px; width: 14px; height: 36px; margin-left: -7px; border-radius: 7px 7px 4px 4px; background: linear-gradient(90deg, #a2a6a9, #ffffff 40%, #b6babc 70%, #7c8083); box-shadow: 0 4px 5px rgba(0,0,0,.5); }
+.lampada { width: 12px; height: 12px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #ffc9b8, #ff4b2b 55%, #a51d0a); box-shadow: 0 0 10px #ff4b2b, 0 0 0 3px #7d8184, 0 0 0 4px #e3e4e5; }
+.lamp-linha { display: flex; align-items: center; gap: 12px; }
+.texto-pequeno { font-size: 13px; color: #3c3f42; letter-spacing: .02em; text-shadow: 0 1px 0 rgba(255,255,255,.6); }
+.direita { margin-left: auto; text-align: right; }
+.parafuso { position: absolute; width: 10px; height: 10px; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #f1f1f1, #8a8e91); box-shadow: inset 0 0 0 1px rgba(0,0,0,.3); }
+.parafuso::after { content: ''; position: absolute; left: 1px; right: 1px; top: 4px; height: 2px; background: rgba(0,0,0,.45); transform: rotate(35deg); }
+</style>
+</head>
+<body>
+<div class="madeira"></div>
+<div class="frente">
+  <span class="parafuso" style="left:8px;top:8px"></span><span class="parafuso" style="right:8px;top:8px"></span>
+  <span class="parafuso" style="left:8px;bottom:8px"></span><span class="parafuso" style="right:8px;bottom:8px"></span>
+  <div class="topo">
+    <div class="gravado marca">App de Estudos</div>
+    <div class="seletor">
+      <div class="botao-sel ativo"><div class="tampa"><i></i></div><span class="gravado">Foco</span></div>
+      <div class="botao-sel"><div class="tampa"><i></i></div><span class="gravado">Plano</span></div>
+      <div class="botao-sel"><div class="tampa"><i></i></div><span class="gravado">Calendário</span></div>
+      <div class="botao-sel"><div class="tampa"><i></i></div><span class="gravado">Notas</span></div>
+      <div class="botao-sel"><div class="tampa"><i></i></div><span class="gravado">Ajustes</span></div>
+    </div>
+  </div>
+
+  <div class="vidro">
+    <div class="vu-caixa divisor">
+      <div class="vu">
+        <svg viewBox="0 0 232 172">
+          <g fill="none" stroke="#2a2216" stroke-width="1.4">
+            <path d="M 38 104 A 100 100 0 0 1 194 104" />
+          </g>
+          <path d="M 162 82 A 100 100 0 0 1 194 104" fill="none" stroke="#b8321c" stroke-width="5" opacity=".0"/>
+          <g stroke="#2a2216" stroke-width="1.4">
+            <line x1="38.6" y1="104" x2="31" y2="98.6" /><line x1="57" y1="83" x2="51.5" y2="76" /><line x1="83" y1="68.6" x2="80" y2="60.4" /><line x1="116" y1="62" x2="116" y2="53" /><line x1="149" y1="68.6" x2="152" y2="60.4" /><line x1="175" y1="83" x2="180.5" y2="76" /><line x1="193.4" y1="104" x2="201" y2="98.6" />
+          </g>
+          <g font-family="Barlow Semi Condensed" font-size="12" font-weight="600" fill="#2a2216" text-anchor="middle">
+            <text x="24" y="96">0</text><text x="72" y="52">30</text><text x="116" y="46">60</text><text x="160" y="52">90</text><text x="210" y="96">120</text>
+          </g>
+          <text x="116" y="132" text-anchor="middle" font-family="Barlow Semi Condensed" font-size="11" font-weight="700" letter-spacing="2.4" fill="#2a2216">META DO DIA · MIN</text>
+          <line x1="116" y1="196" x2="135" y2="52" stroke="#1a1a1a" stroke-width="2" stroke-linecap="round"/>
+          <circle cx="116" cy="196" r="34" fill="#141414"/>
+        </svg>
+      </div>
+    </div>
+    <div class="vfd divisor">
+      <div class="estados"><span class="on">ESTUDANDO</span><span>PAUSADO</span><span class="alerta">BLOQUEIO</span></div>
+      <div class="relogio"><span class="fantasma">88:88:88</span>01:12:01</div>
+      <div class="vfd-linha"><span>HOJE 1H12 DE 2H</span><span>FALTAM 48 MIN</span></div>
+    </div>
+    <div class="lista">
+      <div class="titulo">HOJE  TER 10/11</div>
+      <div class="tarefa"><span>▸</span><span>3.4 E 3.5 IMPLÍCITA</span><span>2H</span></div>
+      <div class="titulo">ATRASADA</div>
+      <div class="tarefa laranja"><span>!</span><span>REVISAR A AULA 14</span><span>2H</span></div>
+      <div class="tarefa" style="color:rgba(116,242,223,.6)"><span></span><span>PASSAR P/ HOJE · SEX 13/11</span><span></span></div>
+    </div>
+  </div>
+
+  <div class="dial">
+    <div class="linha"></div><div class="regua"></div>
+    <div class="provas">
+      <span style="left:55.5%">AA2 CÁLC</span><span style="left:71%">P3 CÁLC</span><span style="left:79.5%">P3 ARQ</span><span style="left:93%">REAV.</span>
+    </div>
+    <div class="datas">
+      <span style="left:0%">01/11</span><span style="left:20%">10/11</span><span style="left:35.5%">17/11</span><span style="left:51%">24/11</span><span style="left:66.5%">01/12</span><span style="left:82%">08/12</span><span style="left:97.5%">15/12</span>
+    </div>
+    <div class="ponteiro" style="left:calc(30px + (100% - 60px) * .2)"></div>
+  </div>
+
+  <div class="controles">
+    <div class="grupo"><div class="botao-knob"></div><span class="gravado">Meta 2h</span></div>
+    <div class="grupo"><div class="chave"><div class="tecla">Pausar</div><div class="tecla encerrar">Encerrar</div></div><span class="gravado">Sessão · começou às 13:54</span></div>
+    <div class="grupo"><div class="alavanca"></div><span class="gravado">Bloqueio</span></div>
+    <div class="direita">
+      <div class="lamp-linha" style="justify-content:flex-end"><span class="gravado" style="font-size:12px">Sites bloqueados</span><span class="lampada"></span></div>
+      <p class="texto-pequeno" style="margin-top:10px">Na pausa o bloqueio continua.<br>Pausas hoje: 6 min.</p>
+    </div>
+  </div>
+</div>
+<div class="madeira"></div>
+</body>
+</html>

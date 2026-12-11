@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <title>Calendário — depois</title>
+  <style>
+    :root {
+      --fundo: #0b0c0e;
+      --superficie-1: #111215;
+      --superficie-2: #16171b;
+      --superficie-3: #1c1e22;
+      --borda: rgba(255, 255, 255, 0.08);
+      --borda-forte: rgba(255, 255, 255, 0.14);
+      --texto: #ededef;
+      --texto-2: #a0a1a8;
+      --texto-3: #9a9ba3;
+      --destaque: #ffb23f;
+      --destaque-rgb: 255, 178, 63;
+      --sobre-destaque: #0b0c0e;
+      --destaque-suave: rgba(var(--destaque-rgb), 0.1);
+      --destaque-borda: rgba(var(--destaque-rgb), 0.45);
+      --raio-p: 6px;
+      --raio-m: 8px;
+      --raio-g: 12px;
+      --fonte: "Segoe UI", system-ui, sans-serif;
+      --fonte-mono: "Cascadia Mono", Consolas, monospace;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font: 14px/1.5 var(--fonte); color: var(--texto); background: var(--fundo); }
+    .app { display: grid; grid-template-columns: 200px 1fr; grid-template-rows: 40px 1fr; height: 100vh; }
+    header {
+      grid-column: 1 / -1; display: flex; align-items: center; gap: 10px;
+      padding: 0 18px; border-bottom: 1px solid var(--borda); font-size: 12px;
+    }
+    .chip {
+      display: flex; align-items: center; gap: 6px; height: 24px; padding: 0 8px;
+      border: 1px solid var(--borda); border-radius: var(--raio-p); background: var(--superficie-1); color: var(--texto-2);
+    }
+    .chip b { color: var(--texto); font-weight: 500; }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: #5b8def; }
+    .dot.g { background: #5fd38d; }
+    nav { padding: 16px 12px; border-right: 1px solid var(--borda); }
+    nav button {
+      display: block; width: 100%; height: 36px; padding: 0 11px; border: 1px solid transparent;
+      border-radius: var(--raio-m); background: none; color: var(--texto-2); font: inherit; text-align: left;
+    }
+    nav button.ativa { color: var(--texto); background: var(--superficie-2); border-color: var(--borda); }
+    main { padding: 24px 32px 40px; overflow: auto; }
+    .nota { font-size: 12px; color: var(--texto-3); margin: 0 0 16px; }
+    .nota strong { color: var(--destaque); font-weight: 500; }
+    .titulo { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 16px; }
+    h1 { margin: 0; font-size: 28px; font-weight: 400; letter-spacing: -0.03em; }
+    .tecla {
+      height: 32px; padding: 0 12px; border: 1px solid var(--borda-forte); border-radius: var(--raio-p);
+      background: transparent; color: var(--texto); font: 500 13px var(--fonte);
+    }
+    .ambar { border-color: transparent; background: var(--destaque); color: var(--sobre-destaque); }
+    .faixa {
+      display: flex; align-items: center; gap: 12px;
+      padding: 10px 14px; margin-bottom: 18px;
+      border: 1px solid var(--destaque-borda); border-radius: var(--raio-g);
+      background: linear-gradient(90deg, var(--destaque-suave), transparent 70%), var(--superficie-1);
+    }
+    .faixa b { font-weight: 500; }
+    .faixa span { color: var(--texto-2); font-size: 13px; }
+    .faixa .tecla { margin-left: auto; }
+    .mes { display: grid; grid-template-columns: repeat(7, 1fr); gap: 1px; background: var(--borda); border: 1px solid var(--borda); border-radius: var(--raio-g); overflow: hidden; }
+    .dow { background: var(--superficie-2); padding: 8px; font-size: 11px; color: var(--texto-3); text-align: center; }
+    .dia { min-height: 92px; padding: 8px; background: var(--fundo); }
+    .dia.fora { background: var(--superficie-1); color: var(--texto-3); }
+    .dia.hoje { outline: 1px solid var(--destaque-borda); outline-offset: -1px; }
+    .num { font-family: var(--fonte-mono); font-size: 12px; color: var(--texto-2); }
+    .dia.hoje .num { color: var(--destaque); }
+    .ev { margin-top: 6px; padding: 3px 6px; border-radius: 4px; font-size: 11.5px; background: var(--superficie-2); border-left: 2px solid #5b8def; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ev.g { border-left-color: #5fd38d; }
+    .ev.mudo { color: var(--texto-3); border-left-color: var(--texto-3); }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <span>App de Estudos</span>
+      <span class="chip"><i class="dot"></i> CAL <b>AA2 · 16 dias</b></span>
+      <span class="chip"><i class="dot"></i> CAL <b>P3 · 23 dias</b></span>
+      <span class="chip"><i class="dot g"></i> ARQ <b>P3 · 24 dias</b></span>
+      <span class="chip" style="margin-left:auto;border-color:var(--destaque-borda);color:var(--destaque)">Hora de estudar · começar</span>
+    </header>
+    <nav>
+      <button>Foco</button>
+      <button>Plano</button>
+      <button class="ativa">Calendário</button>
+      <button>Notas</button>
+    </nav>
+    <main>
+      <p class="nota">Proposta · a <strong>grade fica</strong>. Canvas vira faixa. Lembrete, fora do Foco, é um chip na barra — não uma faixa de 72px acima do mês. “Atualizar do Canvas” saiu do título.</p>
+      <div class="titulo">
+        <h1>Novembro 2026</h1>
+        <button class="tecla ambar">Adicionar</button>
+      </div>
+      <div class="faixa">
+        <b>4 novidades do Canvas</b>
+        <span>P3 de Cálculo e de Arquitetura já têm par no calendário. AED II ainda sem matéria.</span>
+        <button class="tecla">Revisar</button>
+      </div>
+      <div class="mes">
+        <div class="dow">seg</div><div class="dow">ter</div><div class="dow">qua</div><div class="dow">qui</div><div class="dow">sex</div><div class="dow">sáb</div><div class="dow">dom</div>
+        <div class="dia fora"><div class="num">26</div></div>
+        <div class="dia fora"><div class="num">27</div></div>
+        <div class="dia fora"><div class="num">28</div></div>
+        <div class="dia fora"><div class="num">29</div></div>
+        <div class="dia fora"><div class="num">30</div></div>
+        <div class="dia fora"><div class="num">31</div></div>
+        <div class="dia"><div class="num">1</div></div>
+        <div class="dia"><div class="num">2</div></div>
+        <div class="dia"><div class="num">3</div></div>
+        <div class="dia"><div class="num">4</div></div>
+        <div class="dia"><div class="num">5</div></div>
+        <div class="dia"><div class="num">6</div></div>
+        <div class="dia"><div class="num">7</div></div>
+        <div class="dia"><div class="num">8</div></div>
+        <div class="dia"><div class="num">9</div></div>
+        <div class="dia hoje">
+          <div class="num">10</div>
+          <div class="ev">CAL 3.4 e 3.5</div>
+        </div>
+        <div class="dia"><div class="num">11</div><div class="ev">CAL 3.9 taxas</div></div>
+        <div class="dia"><div class="num">12</div><div class="ev">CAL 4.7</div></div>
+        <div class="dia"><div class="num">13</div><div class="ev g">ARQ aula 15</div></div>
+        <div class="dia"><div class="num">14</div></div>
+        <div class="dia"><div class="num">15</div></div>
+        <div class="dia"><div class="num">16</div></div>
+        <div class="dia"><div class="num">17</div><div class="ev">CAL 4.1</div></div>
+        <div class="dia"><div class="num">18</div></div>
+        <div class="dia"><div class="num">19</div></div>
+        <div class="dia"><div class="num">20</div><div class="ev mudo">Feriado</div></div>
+        <div class="dia"><div class="num">21</div></div>
+        <div class="dia"><div class="num">22</div></div>
+        <div class="dia"><div class="num">23</div></div>
+        <div class="dia"><div class="num">24</div></div>
+        <div class="dia"><div class="num">25</div><div class="ev">Simulado</div></div>
+        <div class="dia"><div class="num">26</div><div class="ev">CAL AA2</div></div>
+        <div class="dia"><div class="num">27</div><div class="ev g">ARQ aula 16</div></div>
+        <div class="dia"><div class="num">28</div></div>
+        <div class="dia"><div class="num">29</div></div>
+        <div class="dia"><div class="num">30</div></div>
+      </div>
+    </main>
+  </div>
+</body>
+</html>

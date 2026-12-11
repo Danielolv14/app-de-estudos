@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <title>Foco — depois</title>
+  <style>
+    :root {
+      --fundo: #0b0c0e;
+      --superficie-1: #111215;
+      --superficie-2: #16171b;
+      --superficie-3: #1c1e22;
+      --borda: rgba(255, 255, 255, 0.08);
+      --borda-forte: rgba(255, 255, 255, 0.14);
+      --borda-hover: rgba(255, 255, 255, 0.24);
+      --texto: #ededef;
+      --texto-2: #a0a1a8;
+      --texto-3: #9a9ba3;
+      --destaque: #ffb23f;
+      --destaque-rgb: 255, 178, 63;
+      --sobre-destaque: #0b0c0e;
+      --sucesso: #5fd38d;
+      --erro: #f2665a;
+      --destaque-suave: rgba(var(--destaque-rgb), 0.1);
+      --destaque-borda: rgba(var(--destaque-rgb), 0.45);
+      --destaque-brilho: rgba(var(--destaque-rgb), 0.16);
+      --raio-p: 6px;
+      --raio-m: 8px;
+      --raio-g: 12px;
+      --fonte: "Segoe UI", system-ui, sans-serif;
+      --fonte-mono: "Cascadia Mono", "Consolas", monospace;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font: 14px/1.5 var(--fonte);
+      color: var(--texto);
+      background: var(--fundo);
+    }
+    .app {
+      display: grid;
+      grid-template-columns: 200px 1fr;
+      grid-template-rows: 40px 1fr;
+      height: 100vh;
+    }
+    header {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 0 18px;
+      border-bottom: 1px solid var(--borda);
+      font-size: 13px;
+    }
+    .nome { font-weight: 500; }
+    .chip {
+      display: flex; align-items: center; gap: 7px;
+      height: 24px; padding: 0 9px;
+      border: 1px solid var(--borda); border-radius: var(--raio-p);
+      background: var(--superficie-1); color: var(--texto-2); font-size: 12px;
+    }
+    .chip b { color: var(--texto); font-weight: 500; }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: #5b8def; }
+    .dot.arq { background: #5fd38d; }
+    nav {
+      display: flex; flex-direction: column; gap: 2px;
+      padding: 16px 12px; border-right: 1px solid var(--borda);
+    }
+    nav button {
+      display: flex; align-items: center; gap: 10px;
+      height: 36px; padding: 0 11px; border: 1px solid transparent;
+      border-radius: var(--raio-m); background: none; color: var(--texto-2);
+      font: inherit; text-align: left; cursor: default;
+    }
+    nav button.ativa { color: var(--texto); background: var(--superficie-2); border-color: var(--borda); }
+    nav button.ativa .ico { color: var(--destaque); }
+    .nav-espaco { flex: 1; }
+    nav .gear { color: var(--texto-3); font-size: 13px; }
+    main { display: grid; grid-template-columns: 1fr 300px; gap: 24px; padding: 28px 32px; min-width: 0; }
+    .nota {
+      grid-column: 1 / -1;
+      font-size: 12px; color: var(--texto-3);
+      margin: -8px 0 4px;
+    }
+    .nota strong { color: var(--destaque); font-weight: 500; }
+    .aparelho {
+      position: relative;
+      padding: 22px;
+      border: 1px solid var(--borda-forte);
+      border-radius: 16px;
+      background: var(--superficie-1);
+      overflow: hidden;
+    }
+    .grade {
+      position: absolute; inset: 0; pointer-events: none;
+      background-image: linear-gradient(var(--borda) 1px, transparent 1px), linear-gradient(90deg, var(--borda) 1px, transparent 1px);
+      background-size: 32px 32px;
+      opacity: 0.45;
+      mask-image: radial-gradient(ellipse 75% 70% at 50% 40%, #000 25%, transparent 100%);
+    }
+    .topo { position: relative; display: flex; flex-direction: column; gap: 4px; margin-bottom: 14px; }
+    .hora { font-size: 12px; color: var(--destaque); font-weight: 500; letter-spacing: 0.02em; }
+    .mat { display: flex; align-items: center; gap: 8px; font-weight: 500; }
+    .tarefa { color: var(--texto); line-height: 1.35; }
+    .tarefa small { display: block; color: var(--texto-3); font-size: 12.5px; margin-top: 2px; }
+    .visor { position: relative; padding: 8px 8px 4px; text-align: center; }
+    .brilho {
+      position: absolute; left: 50%; top: 50%; width: 70%; height: 80%;
+      transform: translate(-50%,-50%);
+      background: radial-gradient(closest-side, var(--destaque-brilho), transparent);
+      filter: blur(12px); pointer-events: none;
+    }
+    .relogio {
+      position: relative;
+      font-family: var(--fonte-mono);
+      font-size: 72px; letter-spacing: -0.06em; font-weight: 300;
+      color: #3a3b40;
+    }
+    .regua { position: relative; height: 10px; margin: 18px 8px 6px; }
+    .regua i { display: block; height: 2px; background: var(--superficie-3); border-radius: 2px; }
+    .regua b { position: absolute; left: 0; top: 0; height: 2px; width: 0; background: var(--destaque); }
+    .regua .marco { position: absolute; left: 100%; top: -4px; width: 2px; height: 10px; background: var(--texto-2); }
+    .escala { display: flex; justify-content: space-between; margin: 0 8px 16px; font-size: 11px; color: var(--texto-3); font-family: var(--fonte-mono); }
+    .acoes { position: relative; display: flex; gap: 10px; }
+    .tecla {
+      height: 44px; padding: 0 20px; border: 1px solid var(--borda-forte);
+      border-radius: var(--raio-m); background: transparent; color: var(--texto);
+      font: 500 15px var(--fonte); cursor: default;
+    }
+    .ambar { border-color: transparent; background: var(--destaque); color: var(--sobre-destaque); }
+    .info { position: relative; margin: 14px 0 0; font-size: 12.5px; color: var(--texto-3); }
+    .semana {
+      position: relative;
+      display: flex; justify-content: space-between; align-items: center;
+      margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--borda);
+      font-size: 12.5px; color: var(--texto-2);
+    }
+    .semana b { color: var(--texto); font-weight: 500; }
+    .painel { border: 1px solid var(--borda); border-radius: var(--raio-g); background: var(--superficie-1); padding: 16px 16px 10px; margin-bottom: 14px; }
+    .painel h2 { margin: 0 0 10px; font-size: 15px; font-weight: 500; }
+    .painel h2 span { color: var(--texto-3); font-weight: 400; }
+    .item { display: grid; grid-template-columns: 16px 1fr auto; gap: 8px 10px; padding: 10px 8px; border-left: 2px solid #5b8def; margin: 0 -4px; }
+    .item.arq { border-left-color: #5fd38d; }
+    .item strong { font-weight: 500; }
+    .item small { grid-column: 2; color: var(--texto-3); font-size: 12.5px; }
+    .tempo { color: var(--texto-2); font-size: 13px; }
+    .prio {
+      padding: 12px 14px; border: 1px solid var(--borda); border-radius: var(--raio-g);
+      background: var(--superficie-1); font-size: 12.5px; color: var(--texto-2); line-height: 1.45;
+    }
+    .prio b { color: var(--texto); font-weight: 500; }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header>
+      <span class="nome">App de Estudos</span>
+      <span class="chip"><i class="dot"></i> CAL <b>AA2 · 16 dias</b></span>
+      <span class="chip"><i class="dot"></i> CAL <b>P3 · 23 dias</b></span>
+      <span class="chip"><i class="dot arq"></i> ARQ <b>P3 · 24 dias</b></span>
+    </header>
+    <nav>
+      <button class="ativa"><span class="ico">◎</span> Foco</button>
+      <button><span class="ico">☰</span> Plano</button>
+      <button><span class="ico">▦</span> Calendário</button>
+      <button><span class="ico">◔</span> Notas</button>
+      <div class="nav-espaco"></div>
+      <button class="gear"><span class="ico">⚙</span> Ajustes</button>
+    </nav>
+    <main>
+      <p class="nota">Proposta · o que mudou: <strong>um</strong> botão âmbar, lembrete no visor, título em duas linhas, régua com escala, Constância virando faixa. Aula e Simulado saem da lateral.</p>
+      <section class="aparelho">
+        <div class="grade"></div>
+        <div class="topo">
+          <span class="hora">Hora de estudar · terça 14h</span>
+          <span class="mat"><i class="dot"></i> Cálculo</span>
+          <span class="tarefa">
+            3.4 cadeia e 3.5 implícita
+            <small>ímpares 15–51 · implícita 1, 5, 13, 25, 27, 31, 45</small>
+          </span>
+        </div>
+        <div class="visor">
+          <div class="brilho"></div>
+          <div class="relogio">00:00:00</div>
+        </div>
+        <div class="regua"><i></i><b></b><span class="marco"></span></div>
+        <div class="escala"><span>0</span><span>1h</span><span>2h meta</span></div>
+        <div class="acoes">
+          <button class="tecla ambar">Começar</button>
+          <button class="tecla">Abrir a aula</button>
+        </div>
+        <p class="info">Ao começar, Instagram e WhatsApp Web bloqueiam e o Brave reinicia.</p>
+        <div class="semana">
+          <span>Esta semana <b>0 de 8h</b></span>
+          <span>Sequência <b>1 dia</b></span>
+        </div>
+      </section>
+      <aside>
+        <div class="painel">
+          <h2>Hoje <span>terça 10/11</span></h2>
+          <div class="item">
+            <span></span>
+            <strong>3.4 cadeia e 3.5 implícita</strong>
+            <span class="tempo">2h</span>
+            <small>Cálculo</small>
+          </div>
+        </div>
+        <div class="painel">
+          <h2>Atrasadas</h2>
+          <div class="item arq">
+            <span></span>
+            <strong>Aula 14 · Linguagem de montagem</strong>
+            <span class="tempo">2h</span>
+            <small>Arquitetura · sex 06/11 · passar para hoje ou sex 13/11</small>
+          </div>
+        </div>
+        <div class="prio">
+          <b>Agora.</b> Lista de Cálculo hoje. Arquitetura atrasada 4 dias. Nas notas, Cálculo ainda pede 65% do que falta — a AA2 é em 16 dias.
+        </div>
+      </aside>
+    </main>
+  </div>
+</body>
+</html>

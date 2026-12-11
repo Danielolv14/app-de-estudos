@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>App de Estudos - capa</title>
+<style>
+  @font-face { font-family: 'Geist'; src: url({{FONTE}}) format('woff2'); font-weight: 100 900; }
+  @font-face { font-family: 'Geist Mono'; src: url({{MONO}}) format('woff2'); font-weight: 100 900; }
+  :root {
+    --fundo: #0b0c0e; --sup-1: #111215; --sup-2: #16171b;
+    --borda: rgba(255,255,255,.08); --borda-forte: rgba(255,255,255,.14);
+    --texto: #ededef; --texto-2: #a0a1a8; --texto-3: #86878f;
+    --ambar: #ffb23f; --ambar-rgb: 255,178,63;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1200px; height: 100vh; overflow: hidden; background: var(--fundo); }
+  body { position: relative; font-family: 'Geist', sans-serif; color: var(--texto); -webkit-font-smoothing: antialiased; }
+
+  /* Grade do app, sumindo nas bordas, e o brilho âmbar atrás da janela */
+  .grade { position: absolute; inset: 0;
+    background-image: linear-gradient(var(--borda) 1px, transparent 1px), linear-gradient(90deg, var(--borda) 1px, transparent 1px);
+    background-size: 32px 32px; background-position: -1px -1px;
+    -webkit-mask-image: radial-gradient(ellipse 75% 85% at 68% 50%, #000 0%, rgba(0,0,0,.55) 45%, transparent 80%); opacity: .7; }
+  .brilho { position: absolute; width: 760px; height: 560px; left: 560px; top: calc(50% - 280px);
+    background: radial-gradient(ellipse at center, rgba(var(--ambar-rgb), .20), rgba(var(--ambar-rgb), .05) 45%, transparent 70%); filter: blur(10px); }
+
+  /* Texto à esquerda */
+  .texto { position: absolute; left: 64px; top: 50%; transform: translateY(-50%); width: 440px; display: grid; gap: 14px; }
+  .icone { width: 76px; height: 76px; margin-bottom: 6px; filter: drop-shadow(0 10px 24px rgba(var(--ambar-rgb), .22)); }
+  h1 { font-weight: 700; font-size: 66px; line-height: .98; letter-spacing: -0.035em; }
+  h1 span { color: var(--ambar); }
+  .sub { font-weight: 600; font-size: 23px; letter-spacing: -0.01em; margin-top: 4px; }
+  .frase { font-weight: 450; font-size: 19px; line-height: 1.4; color: var(--texto-2); max-width: 400px; }
+  .pilula { justify-self: start; display: inline-flex; align-items: center; gap: 10px; margin-top: 12px;
+    padding: 9px 16px; border-radius: 999px; border: 1px solid var(--borda-forte); background: var(--sup-1);
+    font-family: 'Geist Mono', monospace; font-size: 15px; color: var(--texto); }
+  .pilula i { width: 8px; height: 8px; border-radius: 50%; background: var(--ambar); box-shadow: 0 0 10px rgba(var(--ambar-rgb), .8); }
+
+  /* Janela do app à direita, em perspectiva */
+  .cena { position: absolute; left: 520px; top: 50%; width: 780px; height: 520px; transform: translateY(-50%); perspective: 1800px; }
+  .janela { position: absolute; inset: 0; border-radius: 14px; overflow: hidden; border: 1px solid var(--borda-forte);
+    background: var(--sup-1); transform: rotateY(-16deg) rotateX(5deg) rotateZ(.6deg); transform-origin: 0% 50%;
+    box-shadow: 0 50px 90px -30px rgba(0,0,0,.9), 0 0 0 1px rgba(0,0,0,.6), 0 0 80px -10px rgba(var(--ambar-rgb), .18); }
+  .barra { height: 30px; display: flex; align-items: center; gap: 7px; padding: 0 14px; background: #0b0c0e; border-bottom: 1px solid var(--borda); }
+  .barra b { width: 10px; height: 10px; border-radius: 50%; background: #2a2b30; }
+  .barra small { margin-left: 10px; font-size: 12px; color: var(--texto-3); }
+  .janela img { display: block; width: 100%; }
+  .mini { position: absolute; left: 470px; top: calc(50% + 150px); width: 400px; border-radius: 12px;
+    border: 1px solid var(--borda-forte); box-shadow: 0 30px 60px -12px rgba(0,0,0,.95), 0 0 40px -8px rgba(var(--ambar-rgb), .25); }
+</style>
+</head>
+<body>
+  <div class="grade"></div>
+  <div class="brilho"></div>
+
+  <div class="cena">
+    <div class="janela">
+      <div class="barra"><b></b><b></b><b></b><small>App de Estudos</small></div>
+      <img src="{{FOCO}}" alt="">
+    </div>
+  </div>
+  <img class="mini" src="{{MINI}}" alt="">
+
+  <div class="texto">
+    <img class="icone" src="{{ICONE}}" alt="">
+    <h1>App de<br>Estudos<span>.</span></h1>
+    <div class="sub">Foco, bloqueio de distrações e aula com IA</div>
+    <div class="frase">Um app de desktop que não me deixa abrir o Instagram enquanto eu estudo.</div>
+    <div class="pilula"><i></i>github.com/Danielolv14/app-de-estudos</div>
+  </div>
+</body>
+</html>
